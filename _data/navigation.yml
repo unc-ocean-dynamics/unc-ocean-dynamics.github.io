@@ -8,6 +8,8 @@ main:
     url: /research/
   - title: "Movies"
     url: /movies/
+  - title: "GFD Teaching Tools"
+    url: /teaching/
   - title: "Publications"
     url: /publications/
   - title: "Outreach"

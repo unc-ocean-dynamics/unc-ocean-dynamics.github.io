@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rotating fluids, from waves to turbulence: start here</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400&display=swap" media="print" onload="this.media='all'">
+<style>
+/* the same palette and type as the five simulators */
+:root{color-scheme:light dark;--bg:#071c22;--panel:#0c2830;--ink:#e8f1f2;--mute:#93aab0;--line:#1d3d46;--acc:#ff6f59;--acc-ink:#ff6f59;--tank:#04141a}
+@media (prefers-color-scheme:light){:root{--bg:#f4f7f7;--panel:#ffffff;--ink:#0d2229;--mute:#5a6f75;--line:#d9e3e5;--acc-ink:#b83a1f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:32px 24px 56px}
+h1{font-size:30px;line-height:1.15;margin:0 0 6px;font-weight:600}
+.lede{color:var(--mute);margin:0 0 26px;max-width:62em}
+h2{font-size:15px;font-weight:600;color:var(--mute);margin:34px 0 12px;text-transform:none}
+a{color:var(--acc-ink)}
+.pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:16px;list-style:none;padding:0;margin:0}
+.pages li{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.pages .pic{display:block;background:var(--tank)}
+.pages img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover}
+.pages .txt{padding:12px 14px 14px;display:grid;gap:6px;flex:1;align-content:start}
+.pages .n{font:600 12px/1 "IBM Plex Mono",monospace;color:var(--acc-ink)}
+.pages h3{margin:0;font-size:18px;line-height:1.2}
+.pages h3 a{color:var(--ink);text-decoration:none}
+.pages h3 a:hover{text-decoration:underline}
+.pages p{margin:0;font-size:14px}
+.pages .meta{color:var(--mute);font-size:13px}
+.pages .sig{font-size:13px}
+.paths{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.path{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--acc-ink);border-radius:0 10px 10px 0;padding:12px 16px}
+.path h3{margin:0 0 4px;font-size:16px}
+.path p{margin:0 0 8px;font-size:14px;color:var(--mute)}
+.path ol{margin:0;padding-left:1.3em;font-size:14px}
+.path li{margin:2px 0}
+.notes{font-size:14px;color:var(--mute);max-width:62em}
+.notes code{font:13px "IBM Plex Mono",monospace;color:var(--ink)}
+@media (max-width:560px){
+  main{padding:22px 16px 40px} h1{font-size:25px}
+  .pages li{flex-direction:row}
+  .pages .pic{flex:0 0 104px}
+  .pages img{height:100%;aspect-ratio:auto;min-height:104px}
+  .pages .txt{padding:10px 12px}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Rotating fluids, from waves to turbulence</h1>
+<p class="lede">Five linked simulators that run in the browser on your graphics processor. Each has a ladder of guided experiments with something to predict, something to look for and something to try, and each experiment has its own link (for example <a href="index.html#lesson=3">index.html#lesson=3</a>) for slides and course pages. They go from one moving layer of ocean to three-dimensional turbulence; take them in order, or follow one of the paths below.</p>
+
+<ol class="pages">
+  <li><a class="pic" href="index.html" tabindex="-1" aria-hidden="true"><img src="thumbs/index.jpg" alt="" width="360" height="360"></a>
+    <div class="txt"><span class="n">1</span><h3><a href="index.html">One moving layer (1.5-layer shallow water)</a></h3>
+    <p>Gravity waves, geostrophic adjustment, Kelvin and Rossby waves, equatorial waves and wind-driven gyres.</p>
+    <p class="meta">13 experiments</p>
+    <p class="sig">Start with <a href="index.html#lesson=1">gravity waves</a>, <a href="index.html#lesson=3">geostrophic adjustment</a> or <a href="index.html#lesson=8">β-drift</a>.</p></div></li>
+  <li><a class="pic" href="two-layer.html" tabindex="-1" aria-hidden="true"><img src="thumbs/two-layer.jpg" alt="" width="360" height="360"></a>
+    <div class="txt"><span class="n">2</span><h3><a href="two-layer.html">Two moving layers</a></h3>
+    <p>Barotropic and baroclinic waves, baroclinic instability of a front, eddy-driven jets and two-layer gyres.</p>
+    <p class="meta">5 experiments</p>
+    <p class="sig">Try <a href="two-layer.html#lesson=1">two kinds of waves</a> or <a href="two-layer.html#lesson=2">a front going unstable</a>.</p></div></li>
+  <li><a class="pic" href="qg.html" tabindex="-1" aria-hidden="true"><img src="thumbs/qg.jpg" alt="" width="360" height="360"></a>
+    <div class="txt"><span class="n">3</span><h3><a href="qg.html">Quasi-geostrophic flow</a></h3>
+    <p>Only the balanced flow, with gravity waves filtered out: 2D turbulence, the deformation radius, drifting eddies, zonal jets and hetons.</p>
+    <p class="meta">8 experiments</p>
+    <p class="sig">Try <a href="qg.html#lesson=3">lone eddies on the β-plane</a> or <a href="qg.html#lesson=5">hetons</a>.</p></div></li>
+  <li><a class="pic" href="ns2d.html" tabindex="-1" aria-hidden="true"><img src="thumbs/ns2d.jpg" alt="" width="360" height="360"></a>
+    <div class="txt"><span class="n">4</span><h3><a href="ns2d.html">2D Navier-Stokes</a></h3>
+    <p>No rotation, just inertia against viscosity: the cylinder wake, shear-layer roll-up and decaying turbulence, with a Reynolds-number knob.</p>
+    <p class="meta">6 experiments</p>
+    <p class="sig">Try <a href="ns2d.html#lesson=1">flow past a cylinder</a> or <a href="ns2d.html#lesson=4">decaying 2D turbulence</a>.</p></div></li>
+  <li><a class="pic" href="ns3d.html" tabindex="-1" aria-hidden="true"><img src="thumbs/ns3d.jpg" alt="" width="360" height="360"></a>
+    <div class="txt"><span class="n">5</span><h3><a href="ns3d.html">3D turbulence</a></h3>
+    <p>A periodic cube: the Taylor-Green transition, the energy cascade, and how rotation and stratification make 3D turbulence act two-dimensional.</p>
+    <p class="meta">7 experiments</p>
+    <p class="sig">Try <a href="ns3d.html#lesson=1">Taylor-Green</a> or <a href="ns3d.html#lesson=5">rotating turbulence</a>.</p></div></li>
+</ol>
+
+<h2>Suggested paths</h2>
+<div class="paths">
+  <section class="path"><h3>Rotation and balance</h3><p>What rotation does to a fluid that is pushed out of balance.</p>
+    <ol><li><a href="index.html#lesson=1">Gravity waves, no rotation</a></li><li><a href="index.html#lesson=3">Geostrophic adjustment</a></li><li><a href="index.html#lesson=4">Coastal Kelvin wave</a></li><li><a href="index.html#lesson=8">Eddies drift west on the β-plane</a></li><li><a href="qg.html#lesson=3">The same eddies with gravity waves filtered out</a></li></ol></section>
+  <section class="path"><h3>Instability and turbulence</h3><p>Where eddies come from, and where their energy goes.</p>
+    <ol><li><a href="index.html#lesson=6">Bickley jet: barotropic instability</a></li><li><a href="two-layer.html#lesson=2">Baroclinic instability of a front</a></li><li><a href="qg.html#lesson=6">Baroclinic turbulence</a></li><li><a href="ns2d.html#lesson=4">Decaying 2D turbulence</a></li><li><a href="ns3d.html#lesson=4">Decaying 3D turbulence</a></li></ol></section>
+  <section class="path"><h3>The Reynolds number</h3><p>Inertia against viscosity, without rotation, then with it.</p>
+    <ol><li><a href="ns2d.html#lesson=1">Flow past a cylinder</a></li><li><a href="ns2d.html#lesson=5">Taylor-Green vortex in 2D</a></li><li><a href="ns3d.html#lesson=1">Taylor-Green vortex in 3D</a></li><li><a href="ns3d.html#lesson=5">Rotating turbulence</a></li></ol></section>
+</div>
+
+<h2>For teaching</h2>
+<p class="notes">Experiments that ask for a prediction open paused, so the class can predict before anything moves; press Run (or Space) to start. The Projector button (or the P key) makes the type large enough for the back row. Hover over the field to read positions and values, and over a chart for its numbers; Copy data puts a chart's numbers on the clipboard. Links can carry a setting, for example <a href="ns2d.html#lesson=5&amp;re=1600"><code>ns2d.html#lesson=5&amp;re=1600</code></a>. To embed a simulator in another page, use an iframe with <code>allow="fullscreen"</code>; it then shows Full screen and Open full page buttons.</p>
+</main>
+</body>
+</html>

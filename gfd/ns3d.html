@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Turbulence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400&display=swap"></noscript>
+<style>
+/* VOICE: a lab instrument, calm and exact (sister page of the 2D and rotating tanks).
+   IDEA: a glass cube of fluid lit from inside: vortex tubes glow where they are strongest.
+   PICTURE: the live GPU volume rendering, large, filling the left of the screen, with spectrum and dissipation plots beside it.
+   COLOUR and TYPE: deep sea teal ground, white ink, one coral accent; IBM Plex Sans + Mono for readouts.
+   LAYOUT: tank left, lesson card, controls and charts right; stacked under 900px. */
+/* colors: light-dark() where supported; plain values chosen by prefers-color-scheme (or data-theme) for older browsers such as Safari before 17.5 */
+:root{color-scheme:light dark;--bg:#071c22;--panel:#0c2830;--ink:#e8f1f2;--mute:#93aab0;--line:#1d3d46;--card:#2a1a18;--acc:#ff6f59;--tank:#04141a}
+@media (prefers-color-scheme:light){:root{--bg:#f4f7f7;--panel:#ffffff;--ink:#0d2229;--mute:#5a6f75;--line:#d9e3e5;--card:#fff4f1}}
+:root[data-theme=light]{color-scheme:light;--bg:#f4f7f7;--panel:#ffffff;--ink:#0d2229;--mute:#5a6f75;--line:#d9e3e5;--card:#fff4f1}:root[data-theme=dark]{color-scheme:dark;--bg:#071c22;--panel:#0c2830;--ink:#e8f1f2;--mute:#93aab0;--line:#1d3d46;--card:#2a1a18}
+@supports (color:light-dark(#000,#fff)){:root,:root[data-theme]{--bg:light-dark(#f4f7f7,#071c22);--panel:light-dark(#ffffff,#0c2830);--ink:light-dark(#0d2229,#e8f1f2);--mute:light-dark(#5a6f75,#93aab0);--line:light-dark(#d9e3e5,#1d3d46);--card:light-dark(#fff4f1,#2a1a18)}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 380px;height:100vh}
+.view{position:relative;background:var(--tank);display:flex;align-items:center;justify-content:center;overflow:hidden}
+#c{display:block;touch-action:none;cursor:grab;border-radius:6px}
+.hud{position:absolute;left:14px;top:12px;color:#cfe3e6;font:13px/1.4 "IBM Plex Mono",monospace;pointer-events:none;text-shadow:0 1px 2px #000}
+.hud b{color:#fff;font-weight:400}
+.tip{position:absolute;left:14px;bottom:12px;right:14px;color:#93aab0;font-size:13px;pointer-events:none}
+#err{display:none;position:absolute;inset:auto 20px 50% 20px;background:#3a0d08;color:#ffd9d2;padding:16px;border-radius:8px}
+#msg{position:absolute;right:14px;top:12px;background:var(--acc);color:#1a0703;padding:6px 10px;border-radius:6px;font-size:13px;display:none;max-width:60%}
+.rack{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:18px 18px 40px}
+h1{font-size:20px;line-height:1.15;margin:0 0 2px;font-weight:600}
+.sub{color:var(--mute);font-size:13px;margin:0 0 14px}
+.sub a{color:var(--acc)}
+h2{font-size:13px;font-weight:600;margin:18px 0 6px;color:var(--mute)}
+.lnav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px}
+.lnav button{padding:0;font-size:18px}
+.card{background:var(--card);border:1px solid color-mix(in srgb,var(--acc) 35%,transparent);border-radius:8px;padding:10px 12px;margin-top:10px}
+.card .n{font-size:12px;color:var(--mute);margin:0}
+.card h3{font-size:17px;margin:0 0 6px;line-height:1.2}
+.card .k{font-size:12px;font-weight:600;color:var(--acc);margin:8px 0 0}
+.card p{margin:0;font-size:14px}
+.card .ref{font-size:12px;color:var(--mute);margin-top:8px}
+.re{display:grid;grid-template-columns:1fr auto;align-items:end;gap:2px 8px;margin:12px 0 4px}
+.re label{font-size:15px;font-weight:600}
+.re output{font:20px "IBM Plex Mono",monospace;color:var(--acc)}
+.re input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.chips button{flex:0 0 auto;min-height:34px;padding:4px 10px;font-size:13px}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin:8px 0}
+.row label{font-size:14px}
+.row output{font:12px "IBM Plex Mono",monospace;color:var(--mute);text-align:right}
+.row input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--acc);height:24px}
+select,button{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px;min-height:40px}
+select{width:100%}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+button{cursor:pointer;flex:1 1 auto}
+button.rec{background:#c62828;border-color:#c62828;color:#fff;font-weight:600}
+.btns.cap button{font-size:13px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#1a0703;font-weight:600}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.chk{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:14px}
+.chk input{accent-color:var(--acc);width:18px;height:18px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.two label{font-size:13px;color:var(--mute);display:grid;gap:2px}
+.chart{position:relative;height:170px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.chart canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{font-size:12px;color:var(--mute);margin:4px 0 0}
+.clabel{font-size:13px;font-weight:600;margin:10px 0 4px}
+table.ro{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+.ro td{padding:3px 0;border-bottom:1px solid var(--line)}
+.ro td:last-child{text-align:right;font-family:"IBM Plex Mono",monospace;font-size:12px;white-space:nowrap;padding-left:8px}
+.eq{font:12px/1.6 "IBM Plex Mono",monospace;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;overflow-x:auto}
+p.note{font-size:13px;color:var(--mute)}
+[hidden]{display:none!important}
+/* ---------- shared UI styles (tools/ui_module.css, pasted by tools/add_ui.py) ---------- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* colors: light-dark() where supported; plain values chosen by prefers-color-scheme (or data-theme) for older browsers such as Safari before 17.5 */
+:root{--acc-ink:#ff6f59;--ctl-line:#527d8a}
+@media (prefers-color-scheme:light){:root{--acc-ink:#b83a1f;--ctl-line:#768e95}}
+:root[data-theme=light]{--acc-ink:#b83a1f;--ctl-line:#768e95}:root[data-theme=dark]{--acc-ink:#ff6f59;--ctl-line:#527d8a}
+@supports (color:light-dark(#000,#fff)){:root,:root[data-theme]{--acc-ink:light-dark(#b83a1f,#ff6f59);--ctl-line:light-dark(#768e95,#527d8a)}}
+#err{inset:50% 20px auto 20px;transform:translateY(-50%);max-width:560px;margin:0 auto;font-size:14px;line-height:1.5;border:1px solid #7a2a1f;z-index:5}
+#err b{display:block;font-size:16px;margin-bottom:6px;color:#fff}
+#err p{margin:6px 0 0}
+.nogl #c{display:none}
+.sub a,.card .k,.re output{color:var(--acc-ink)}
+select,button,input[type=number]{border-color:var(--ctl-line)}
+button:disabled,select:disabled,input:disabled{opacity:.45;cursor:not-allowed}
+.row input[type=range],.re input,.chk input{accent-color:var(--acc-ink)}
+table.ro{table-layout:fixed}
+.ro td:first-child{width:52%;padding-right:6px}
+.ro td:last-child{white-space:normal;overflow-wrap:anywhere}
+.family{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 12px;padding:0;list-style:none}
+.family a{display:inline-block;font-size:12px;line-height:1.2;padding:5px 9px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none}
+.family a:hover{border-color:var(--ctl-line)}
+.family .num{font:600 10px/1 "IBM Plex Mono",monospace;margin-right:4px;opacity:.75}
+.family .step{font-size:12px;color:var(--mute);align-self:center;margin-left:4px}
+.family a.home{border-style:dashed;color:var(--mute)}
+.family a[aria-current]{background:var(--acc);border-color:var(--acc);color:#1a0703;font-weight:600}
+.keys{font-size:12px;color:var(--mute);margin:-4px 0 8px}
+kbd{font:11px "IBM Plex Mono",monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;color:var(--ink)}
+/* lesson card extras: predict-first box, how-long line, where-next line, definitions and links */
+.card .pred{margin:8px 0 2px;padding:5px 9px 6px;border-left:3px solid var(--acc-ink);border-radius:0 6px 6px 0;background:color-mix(in srgb,var(--acc) 9%,transparent)}
+.card .pred .k{margin:0}
+.card .pred details{margin-top:3px;font-size:13px}
+.card .pred summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--acc-ink);width:max-content}
+.card .pred details p{margin-top:2px;font-size:13px}
+.card .wait,.card .next{margin-top:6px;font-size:13px}
+.card .wait .eta{color:var(--mute)}
+.card a{color:var(--acc-ink)}
+.card abbr[title]{text-decoration:underline dotted;text-underline-offset:2px;cursor:help}
+/* snapshot and video dialog */
+dialog.capdlg{max-width:min(960px,94vw);max-height:94vh;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
+dialog.capdlg::backdrop{background:rgba(2,10,14,.72)}
+.capdlg .in{display:grid;gap:10px;padding:14px}
+.capdlg h2{margin:0;font-size:15px;color:var(--ink)}
+.capdlg img,.capdlg video{display:block;margin:0 auto;max-width:100%;max-height:62vh;width:auto;height:auto;border-radius:6px;background:#04141a}
+.capdlg .fn{font:12px "IBM Plex Mono",monospace;color:var(--mute);overflow-wrap:anywhere}
+.capdlg p{margin:0;font-size:13px;color:var(--mute)}
+.capdlg .row2{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.capdlg .row2 button{flex:0 0 auto;min-width:120px}
+/* short screens (a phone on its side): a smaller picture, and the buttons before the note so they stay in view */
+@media (max-height:500px){
+  .capdlg img,.capdlg video{max-height:45vh}
+  .capdlg .in{padding:10px 14px;gap:6px}
+  .capdlg .row2{order:1}
+  .capdlg p{order:2}
+}
+/* ---- the view: a header row (clock and tools), the stage (the field), a footer row (scale bar, cursor readout,
+   tip, colorbar). Nothing is drawn over the field. ---- */
+.app{height:100vh;height:100dvh}
+.view{display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);justify-content:stretch;align-items:stretch;gap:6px;padding:10px 14px}
+.vhead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-height:36px}
+.stage{position:relative;display:flex;align-items:center;justify-content:center;min-height:0;overflow:hidden}
+.vfoot{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;min-height:60px}
+.vleft{display:grid;gap:4px;align-content:end;flex:1 1 auto}
+.hud{position:static;color:#cfe3e6;font:13px/1.4 "IBM Plex Mono",monospace;background:none;padding:0;text-shadow:none}
+.hud b{color:#fff;font-weight:600}
+.tip{position:static;color:#a9bec3;font-size:13px;line-height:1.35;background:none;padding:0;max-width:none;transition:opacity .4s}
+.probe{font:12.5px/1.35 "IBM Plex Mono",monospace;color:#e8f1f2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.probe:empty,.sbar:empty{display:none}
+.vleft:has(.probe:not(:empty)) .tip{display:none}
+.sbar{display:flex;align-items:center;gap:7px;font:12px/1 "IBM Plex Mono",monospace;color:#c3d5d9;white-space:nowrap}
+.sbar i{display:block;height:7px;border:2px solid #c3d5d9;border-top:0}
+#msg{z-index:6}
+.vtools{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.vtools a,.vtools button{flex:0 0 auto;display:inline-flex;align-items:center;font-size:12.5px;min-height:30px;padding:4px 10px;background:rgba(4,20,26,.85);color:#e8f1f2;border:1px solid #2f5560;border-radius:6px;text-decoration:none}
+.vtools button.go{background:var(--acc);border-color:var(--acc);color:#1a0703;font-weight:600;font-size:14px}
+.vtools button.go:not([hidden]){animation:uiPulse 1.6s ease-in-out 3}
+@keyframes uiPulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--acc) 35%,transparent)}}
+/* colorbar, in the footer row (also drawn into saved images and videos) */
+.cbar{flex:0 0 250px;width:250px;color:#c3d5d9;font:11px/1.3 "IBM Plex Mono",monospace;pointer-events:none}
+.cbar .cb-name{font:600 12px/1.3 "IBM Plex Sans",system-ui,sans-serif;color:#e8f1f2;margin-bottom:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cbar canvas{display:block;width:100%;height:9px;border-radius:2px}
+.cbar .cb-t{display:flex;justify-content:space-between;gap:6px;margin-top:2px;white-space:nowrap}
+.cbar .cb-w{display:flex;justify-content:space-between;gap:6px;font-size:10.5px;color:#a9bec3;line-height:1.25}
+.cbar .cb-w span{max-width:49%}
+.cbar .cb-w span+span{text-align:right}
+/* ---- the rack: title and lesson menu, then the run controls pinned at the top while the rest scrolls ---- */
+.rack{--rp:18px;display:flex;flex-direction:column}
+.rack>*{order:3;flex-shrink:0}
+.rack>h1,.rack>.sub,.rack>.family,.rack>.lnav{order:0}
+.rack>.btns:not(.cap){order:1;position:sticky;top:0;z-index:3;background:var(--panel);margin:8px calc(-1*var(--rp)) 0;padding:8px var(--rp);border-bottom:1px solid var(--line)}
+.rack>.btns:not(.cap) button{font-size:14px;padding:6px 8px;min-height:38px;white-space:nowrap}
+.rack>.card{order:2}
+@media (max-width:1000px){.app{grid-template-columns:minmax(0,1fr) 300px}.rack{--rp:14px;padding:12px 14px 30px}
+  .rack>.btns:not(.cap){flex-wrap:nowrap;gap:5px}.rack>.btns:not(.cap) button{font-size:12.5px;padding:5px;flex:1 1 auto}}
+/* a narrow view (a small embed): the tip gives way to the colorbar, and the header tools shrink */
+.tight .vfoot:has(.cbar:not([hidden])) .tip{display:none}
+.tight .hud{font-size:12px}
+.tight .vtools a,.tight .vtools button{font-size:12px;min-height:26px;padding:2px 8px}
+.tight .cbar{flex:0 1 240px;width:auto}
+@media (max-height:500px){.rack{--rp:14px;padding:10px 14px 30px}.view{padding:6px 10px;gap:4px}.vhead{min-height:0}.vfoot{min-height:0}.hud{font-size:12px}.rack>.keys{display:none}}
+/* ---- lesson card sections: folded until the run starts when the experiment asks for a prediction ---- */
+.card .sec{margin-top:8px}
+.card .sec>summary{list-style:none;cursor:pointer;font-size:12px;font-weight:600;color:var(--acc-ink);width:max-content;max-width:100%}
+.card .sec>summary::-webkit-details-marker{display:none}
+.card .sec>summary::before{content:"▸ ";display:inline-block;width:1.1em}
+.card .sec[open]>summary::before{content:"▾ "}
+.card .sec>summary .hint{font-weight:400;color:var(--mute)}
+.card .ctop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card .ctop button{flex:0 0 auto;min-height:28px;padding:2px 9px;font-size:12.5px}
+.card .pred .go{margin-top:6px;flex:0 0 auto;min-height:34px;padding:4px 12px;font-size:14px}
+/* a readout that can be clicked to type an exact value */
+output.typein{cursor:text;text-decoration:underline dotted;text-underline-offset:3px}
+output.typein input{width:9em;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--ctl-line);border-radius:4px;padding:1px 4px;min-height:0}
+/* chart tools: copy the numbers; hover shows a crosshair */
+.chart canvas{cursor:crosshair}
+button.dgcopy{flex:0 0 auto;display:block;margin:4px 0 0 auto;min-height:28px;padding:2px 10px;font-size:12.5px}
+html.big button.dgcopy{font-size:15px}
+/* ---- embedded in another page (an iframe, or ?embed): no cross-page strip, and a way out to the full page ---- */
+.embed .family,.embed .rack>.sub{display:none}
+/* ---- projector: larger type for the card, the clock, the colorbar and the charts (P, or the Projector button) ---- */
+html.big .app{grid-template-columns:minmax(0,1fr) 440px}
+@media (max-width:1100px){html.big .app{grid-template-columns:minmax(0,1fr) 380px}}
+html.big .card p,html.big .card .pred p,html.big .card .pred details p{font-size:19px;line-height:1.42}
+html.big .card h3{font-size:24px}
+html.big .card .k,html.big .card .sec>summary,html.big .card .pred summary{font-size:15px}
+html.big .card .n,html.big .card .wait,html.big .card .next{font-size:16px}
+html.big .hud{font-size:20px}
+html.big .tip,html.big .probe,html.big .sbar{font-size:16px}
+html.big .vfoot{min-height:88px}
+html.big .cbar{flex-basis:370px;width:370px;font-size:15px}
+html.big .cbar .cb-name{font-size:17px}
+html.big .cbar .cb-w{font-size:14px}
+html.big .cbar canvas{height:13px}
+html.big .chart{height:250px}
+html.big .legend{font-size:15px}
+html.big .clabel,html.big .rack h2{font-size:16px}
+html.big .ro{font-size:15px}
+html.big .ro td:last-child{font-size:14px}
+html.big .rack>.btns button{font-size:17px}
+html.big .card .pred .go{font-size:18px;min-height:42px}
+html.big .vtools button.go{font-size:18px;min-height:38px}
+html.big .card .ref,html.big .keys,html.big .family .step{display:none}
+/* ---- stacked (phones held upright, narrow windows, wide fields in short frames): the field stays on screen
+   while the controls scroll under it; the page script sets .stack and --viewH ---- */
+.stack .app{display:block;height:auto}
+.stack .view{position:sticky;top:0;z-index:4;height:var(--viewH,50vh);padding:6px 10px;gap:4px}
+.stack .vhead,.stack .vfoot{min-height:0}
+.stack .rack{--rp:18px;overflow:visible;height:auto;border-left:0;border-top:1px solid var(--line);padding:14px 18px 40px}
+.stack .rack>.btns:not(.cap){top:var(--viewH,50vh);margin-top:4px;flex-wrap:nowrap}
+.stack .rack>.btns:not(.cap) button{flex:1 1 auto;padding:6px}
+.stack .rack>.keys{display:none}
+.stack .hud{font-size:11px;line-height:1.3}
+.stack .tip{font-size:12px}
+.stack .ui-touched .tip,.stack .vfoot:has(.cbar:not([hidden])) .tip{display:none}
+.stack .cbar{flex:0 1 250px;width:auto;font-size:10px}
+.stack .cbar canvas{height:7px}
+.stack .cbar .cb-w{font-size:10px}
+.stack .sbar{font-size:11px}
+.stack .nogl .view{height:auto;min-height:0;position:static}
+.stack .nogl #err{position:static;transform:none;margin:12px}
+/* ---------- end shared UI styles ---------- */
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="view" id="view">
+    <div class="vhead"><div class="hud" id="hud"></div></div>
+    <div class="stage" id="stage"><canvas id="c"></canvas></div>
+    <div class="vfoot"><div class="vleft"><div class="tip">Drag to rotate the cube · pinch, or click and then scroll, to zoom</div></div></div>
+    <div id="msg"></div>
+    <div id="err" role="alert"></div>
+  </div>
+  <aside class="rack">
+    <h1>3D turbulence</h1>
+    <p class="sub">Incompressible Navier-Stokes in a periodic cube</p>
+    <nav class="family" aria-label="Simulators, in teaching order"><a href="start.html" class="home" title="All five simulators, with suggested paths">Start here</a><a href="index.html"><span class="num">1</span>1.5-layer</a><a href="two-layer.html"><span class="num">2</span>Two-layer</a><a href="qg.html"><span class="num">3</span>QG</a><a href="ns2d.html"><span class="num">4</span>2D Navier-Stokes</a><a href="ns3d.html" aria-current="page"><span class="num">5</span>3D turbulence</a><span class="step">Step 5 of 5</span></nav>
+
+    <div class="lnav">
+      <button id="prev" aria-label="Previous experiment">◀</button>
+      <select id="preset" aria-label="Experiment"></select>
+      <button id="next" aria-label="Next experiment">▶</button>
+    </div>
+    <div class="card">
+      <p class="n" id="lnum"></p>
+      <h3 id="ltitle"></h3>
+      <p class="k">What to look for</p><p id="look"></p>
+      <p class="k">Try this</p><p id="tryit"></p>
+      <p class="ref" id="lref"></p>
+    </div>
+
+    <div class="re"><label for="s_re">Reynolds number</label><output id="v_re"></output><input type="range" id="s_re" min="0" max="1000" step="1"></div>
+    <p class="note" id="redef" style="margin:0"></p>
+    <div class="chips" id="chips"></div>
+    <div class="btns">
+      <button id="b_pause" class="pri">Pause</button>
+      <button id="b_reset">Reset</button>
+    </div>
+    <div class="btns cap">
+      <button id="b_snap" title="Save the current picture as a PNG with a caption">Save image</button>
+      <button id="b_rec" title="Record the view as a video (up to 2 minutes)">Record video</button>
+    </div>
+
+    <h2>Rotation and stratification</h2>
+    <div class="row"><label for="s_ro">Rossby number Ro = U / (f L)</label><output id="v_ro"></output><input type="range" id="s_ro" min="0" max="1000" step="1"></div>
+    <div class="chips" id="rochips"></div>
+    <div class="row"><label for="s_fr">Froude number Fr = U / (N L)</label><output id="v_fr"></output><input type="range" id="s_fr" min="0" max="1000" step="1"></div>
+    <div class="chips" id="frchips"></div>
+    <p class="note" style="margin:0">f = 2Ω is the Coriolis parameter for rotation about the vertical axis; N is the buoyancy frequency of a stable stratification. Small numbers mean strong rotation or strong stratification; the right end of each slider (∞) switches it off. Changes apply immediately; press Reset to start over.</p>
+
+
+    <h2>View</h2>
+    <select id="disp" aria-label="View">
+      <option value="0">Vortex tubes (vorticity magnitude, 3D)</option>
+      <option value="1">Mid-plane slice: vertical vorticity (compare with 2D)</option>
+      <option value="2">Mid-plane slice: speed</option>
+      <option value="3">Vertical slice: buoyancy (layers, waves)</option>
+      <option value="4">Vertical slice: vertical vorticity (columns)</option>
+      <option value="5">Vertical slice: speed</option>
+    </select>
+    <p class="note" style="margin:4px 0 0">Up in the picture is the vertical axis: the rotation axis and the direction of gravity.</p>
+    <div class="row"><label for="s_thr">Vortex threshold</label><output id="v_thr"></output><input type="range" id="s_thr" min="0.05" max="0.8" step="0.01"></div>
+    <label class="chk"><input type="checkbox" id="spin" checked> Slowly rotate</label>
+    <div class="two">
+      <label>Grid<select id="grid"><option value="32">32³ (phones)</option><option value="64">64³ (most laptops)</option><option value="128">128³ (fast GPUs, 0.5 GB)</option></select></label>
+      <div class="row" style="margin:0"><label for="s_steps">Steps per frame</label><output id="v_steps"></output><input type="range" id="s_steps" min="1" max="10" step="1"></div>
+    </div>
+
+    <h2>Diagnostics</h2>
+    <p class="clabel">Energy spectrum E(k)</p>
+    <div class="chart"><canvas id="spec"></canvas></div>
+    <p class="legend" id="speclegend"></p>
+    <p class="clabel">Energy over time</p>
+    <div class="chart"><canvas id="ener"></canvas></div>
+    <p class="legend" id="enerlegend"></p>
+    <p class="clabel">Energy dissipation rate</p>
+    <div class="chart"><canvas id="diss"></canvas></div>
+    <p class="legend" id="disslegend"></p>
+    <p class="clabel">Anisotropy ⟨k<sub>z</sub>²⟩ / ⟨k<sub>h</sub>²⟩</p>
+    <div class="chart"><canvas id="aniso"></canvas></div>
+    <p class="legend" id="anisolegend"></p>
+
+    <h2>Numbers</h2>
+    <table class="ro" id="ro"></table>
+
+    <h2>Model</h2>
+    <div class="eq">∂<b>u</b>/∂t = <b>u</b>×<b>ω</b> − f <b>k</b>×<b>u</b> + b<b>k</b> − ∇(p + ½|<b>u</b>|²) + ν∇²<b>u</b> + <b>F</b><br>∂b/∂t + ∇·(<b>u</b> b) = −N² w + κ∇²b,&nbsp; κ = ν<br>∇·<b>u</b> = 0,&nbsp; <b>ω</b> = ∇×<b>u</b>,&nbsp; <b>k</b> = vertical unit vector<br>Re = U L/ν,&nbsp; Ro = U/(f L),&nbsp; Fr = U/(N L)<br>box = 2π periodic in x, y, z</div>
+    <p class="note">Fourier pseudo-spectral method on the GPU: velocity is stored as Fourier modes, the nonlinear term u×ω is formed on the grid, and pressure is removed exactly by projecting onto divergence-free modes. Rotation (Coriolis) and stable stratification (Boussinesq buoyancy b, with a uniform background buoyancy frequency N) are optional. Their linear inertia-gravity waves are advanced exactly, mode by mode, as a rotation in the Craya-Herring basis at the frequency ω = √(f²k<sub>z</sub>² + N²k<sub>h</sub>²)/k, so wave energy is not damped by the time stepping; the nonlinear buoyancy flux is formed on the grid and differentiated in Fourier space. Viscosity and diffusion are applied exactly (integrating factor), time stepping is third-order Adams-Bashforth, aliasing errors are removed with the 2/3 rule, and a sharp exponential filter at the highest wavenumbers acts as an implicit subgrid model when Re is too high for the grid. The 3D field is stored as tiled 2D slices, and the 3D FFT runs as fragment-shader passes.</p>
+  </aside>
+</main>
+
+<script>
+{
+'use strict';
+const $ = id => document.getElementById(id);
+const canvas = $('c'), view = $('view');
+/* if the GPU drops the WebGL context, stop the loop and say so (later errors keep this message) */
+let lost=false;
+function fatal(m){ const e=$('err'); if(!lost){ e.textContent=m; e.style.display='block'; } throw new Error(m); }
+canvas.addEventListener('webglcontextlost',e=>{ e.preventDefault(); lost=true; const m=$('err');
+  m.textContent='The graphics processor reset this page (it may have run out of memory, or the graphics driver restarted). Reload the page to continue. If it happens again, choose a smaller grid under View.'; m.style.display='block'; });
+const gl = canvas.getContext('webgl2',{antialias:false,alpha:false,depth:false,stencil:false});
+/* checked once the lessons exist, so they stay readable when this GPU cannot run the model (uiNoGL) */
+const glErr=!gl?'This browser does not provide WebGL2, the graphics interface the simulation runs on.'
+  :!gl.getExtension('EXT_color_buffer_float')?'This graphics processor cannot store the decimal numbers the simulation needs (no float render targets, EXT_color_buffer_float).'
+  :gl.getParameter(gl.MAX_DRAW_BUFFERS)<4?'This graphics processor supports too few render targets (the simulation needs 4).'
+  :'';
+const linF=!!gl&&!!gl.getExtension('OES_texture_float_linear');
+
+/* ---------- lessons ---------- */
+const prm={re:1600,steps:2,disp:0,thr:0.3,spin:true,ro:Infinity,fr:Infinity};
+/* no continuous camera motion for people who ask the system for reduced motion */
+if(matchMedia('(prefers-reduced-motion: reduce)').matches) prm.spin=false;
+const LESSONS=[
+ {t:'Taylor-Green vortex: transition to turbulence', kind:0, Ldef:'U = initial peak speed, L = 1/k (box = 2π L)', chips:[100,400,1600,5000],
+  look:'The same checkerboard of vortices as on the 2D page, now with a third dimension. Vortex stretching, which cannot happen in 2D, thins the vortices into sheets and then tubes, and the dissipation rate climbs to a peak while the spectrum fills in toward k^−5/3: the flow becomes turbulent on its own.',
+  pred:['The flow starts smooth and laminar. Guess when the dissipation rate (the energy lost per unit time, top of the dissipation chart) will peak, in units of L/U. Click the dissipation chart (under Diagnostics) to mark your guess, then press Run.','Near t ≈ 9 L/U in published high-resolution runs; on the 64³ grid here it peaks near t = 9 to 10.'],
+  wait:[12,'run to about t = 12 L/U, past the time the prediction asks about.'],
+  tryit:'Watch the dissipation plot and compare its peak with the published high-resolution value: on the 64³ grid it peaks near 0.011 around t = 9 to 10, and the gap is what the grid-scale filter takes. On 32³ (which slow devices fall back to) the total looks similar, but the resolved viscous part, the grey line, is only about a quarter of it. Then open the <a href="ns2d.html#lesson=5&amp;re=1600">2D page, Taylor-Green experiment, at Re = 1600</a>: there it just decays. Try Re = 100: in 3D it stays smooth.',
+  ref:'Taylor and Green (1937); Brachet et al. (1983); the Re = 1600 case is a standard CFD benchmark.',
+  re:1600, guess:true},
+ {t:'Kolmogorov flow in 3D', kind:1, kf:4, Ldef:'U = laminar jet speed, L = 1/k (forcing wavenumber k = 4)', chips:[3,10,30,100,300],
+  look:'The same steady sin(4y) body force as the 2D page. Above the critical Re the jets break down, but unlike 2D, the energy does not collect in big vortices: it cascades to ever smaller eddies, and the spectrum steepens toward k^−5/3 instead of piling up at large scales.',
+  tryit:'Set the same Re on the <a href="ns2d.html#lesson=2">2D page, Kolmogorov experiment</a>, and compare the mid-plane slice with the 2D vorticity: big merged vortices there, small tangled eddies here.',
+  wait:[60,'on the 32³ grid at Re = 30 the jets break down between about t = 20 and t = 40 L/U, when the dissipation rate peaks, and the flow stays turbulent after about t = 60.'],
+  ref:'Meshalkin and Sinai (1961); Borue and Orszag (1996).',
+  re:30},
+ {t:'A 2D flow in a 3D box', kind:2, Ldef:'U = typical speed, L = 1/k (initial eddy wavenumber k ≈ 3)', chips:[100,400,1600,5000],
+  look:'Start from random columnar vortices that do not vary with height, exactly a 2D flow, plus 3D noise holding about two millionths of the energy. For a while it behaves like the 2D page. Meanwhile the 3D noise grows, at first about tenfold every six to eight L/U on the anisotropy chart; then the columns wobble, tilt and shred into 3D turbulence, with a burst in the dissipation plot: 2D turbulence is unstable once a third dimension is allowed. At Re = 1600 this happens between about t = 35 and t = 65 L/U: on the 64³ grid the anisotropy reaches the isotropic 0.5 near t = 40 and the dissipation peaks near t = 60 (near t = 50 and t = 68 on 32³).',
+  wait:[60,'run to about t = 60 L/U to see the columns break down.'],
+  tryit:'Use the mid-plane slice view to compare with 2D, then switch to vortex tubes and watch the columns break. Try Re = 100: viscosity slows the growth of the 3D disturbances, and on the 32³ grid the anisotropy reaches 0.5 only near t = 77.',
+  ref:'Smith and Waleffe (1999); Davidson, Turbulence (2015), ch. 10.',
+  re:1600},
+ {t:'Decaying isotropic turbulence', kind:3, Ldef:'U = initial rms speed, L = 1/k (energy-containing wavenumber k ≈ 3)', chips:[100,400,1600,5000],
+  look:'A random field with energy at large scales and no forcing. The energy cascades down to small scales, where viscosity removes it. At high Re the spectrum develops a k^−5/3 range, and the vortex tubes become thin and tangled.',
+  tryit:'Compare the slope of the spectrum with the <a href="ns2d.html#lesson=4">2D page, decaying turbulence</a>: in 2D energy moves to large scales instead.',
+  wait:[30,'the dissipation rate peaks near t = 11 L/U, once the cascade has reached the small scales; by t = 30 about 90% of the energy is gone (Re = 1600, 64³ grid).'],
+  ref:'Kolmogorov (1941); Pope, Turbulent Flows (2000), ch. 6.',
+  re:1600},
+ {t:'Rotating turbulence: Taylor columns', kind:3, Ldef:'U = initial rms speed, L = 1/k (energy-containing wavenumber k ≈ 3)', chips:[400,1600,5000],
+  look:'The same random start (every reset gives exactly the same field, with rms speed 1), now in a box rotating about the vertical axis with Rossby number Ro = 0.1, so rotation is ten times faster than the eddies turn over. Rotation makes the flow stiff along the axis (the Taylor-Proudman effect): watch the vertical slice, where eddies stretch out along the vertical into columns, and the anisotropy chart, which falls from the isotropic 0.5 to about 0.2 by t = 30 L/U on the 64³ grid (about 0.3 on 32³). The energy chart and the Numbers table show how much of the starting energy is left.',
+  pred:['Rotation turns over ten times faster than the eddies here (the inertial period is 0.63 L/U). By t = 30 L/U, will the rotating run keep more or less of its starting energy than the same start without rotation, and why?','Much more: rotation chokes the cascade that carries energy to small scales, where viscosity removes it. At Re = 1600 on the 64³ grid the rotating run keeps about 84% of its starting energy at t = 30, the non-rotating one about 11% (77% and 21% on the 32³ grid).'],
+  wait:[30,'t = 30 L/U, the time the prediction asks about.'],
+  tryit:'Columns show as vertical stripes in the vertical slice. Press Ro ∞, which restarts from the same field, and compare the energy left at t = 30: the energy chart keeps the rotating run in grey, labeled prev: Ro 0.1. Without rotation the anisotropy stays near 0.5. Ro 0.05 rotates even faster.',
+  ref:'Davidson, Staplehurst and Dalziel (2006), J. Fluid Mech.; Davidson, Turbulence in Rotating, Stratified and Electrically Conducting Fluids (2013).',
+  re:1600, ro:0.1, disp:4, steps:3},
+ {t:'Stratified turbulence: pancakes and internal waves', kind:3, Ldef:'U = initial rms speed, L = 1/k (energy-containing wavenumber k ≈ 3)', chips:[400,1600,5000],
+  look:'The same random start in a stably stratified fluid with Froude number Fr = 0.1: lifting a parcel through the height of an eddy would cost about 1/Fr² = 100 times the kinetic energy the eddy has. Vertical motion is suppressed and turns into internal waves; the flow organizes into thin, nearly horizontal layers ("pancakes") that slide past each other. Within about 3 to 6 L/U (five to ten buoyancy periods) about a quarter of the kinetic energy has turned into potential energy, and energy keeps sloshing between the two. The anisotropy rises far above 0.5 as vertical scales shrink: on the 32³ grid it passes 2.9 at t = 30 L/U and 4.5 at t = 60.',
+  wait:[60,'t = 60 L/U.'],
+  tryit:'Use the vertical slice of buoyancy to see the layers and the waves. Compare Fr 0.05, 0.3 and ∞. The buoyancy Reynolds number Re·Fr² in the Numbers table says whether the layers can still become turbulent (above about 1) or stay smooth.',
+  ref:'Riley and Lelong (2000), Annu. Rev. Fluid Mech.; Brethouwer, Billant, Lindborg and Chomaz (2007), J. Fluid Mech.',
+  re:1600, fr:0.1, disp:3, steps:3},
+ {t:'Rotating and stratified: 3D quasi-geostrophic turbulence', kind:3, Ldef:'U = initial rms speed, L = 1/k (energy-containing wavenumber k ≈ 3)', chips:[400,1600,5000],
+  look:'Both effects at once, Ro = Fr = 0.15, the regime of ocean mesoscale eddies. Fast rotation and strong stratification together leave mostly the balanced, quasi-geostrophic part of the flow. Its vortices have a height-to-width ratio of about f/N (here f/N = Fr/Ro = 1, so roughly round in these units; the anisotropy dips to about 0.4 in the first few turnover times as the waves sort themselves out, then settles near 0.7). Because the cascade to small scales is largely shut off, energy decays far more slowly than in ordinary 3D turbulence: on the 32³ grid at t = 60 L/U it keeps about a third of its starting energy, against under a tenth with Ro and Fr both ∞.',
+  tryit:'Lower Fr below Ro (for example Fr 0.05 with Ro 0.15) and reset: f/N drops and the vortices flatten into lenses, as in the ocean where f/N is about 0.01 to 0.1. Raise Fr to ∞ (rotation only) or Ro to ∞ (stratification only) to see columns or pancakes instead. Compare with the layered version of the same regime on the <a href="qg.html#lesson=7">QG page, experiment 7</a>.',
+  wait:[60,'t = 60 L/U.'],
+  next:'this is the last page of the series. The <a href="index.html#lesson=1">1.5-layer page</a> is where it starts; its later experiments (gyres, equatorial waves) are the large-scale end of the regime you just saw.',
+  ref:'Charney (1971), geostrophic turbulence; McWilliams, Weiss and Yavneh (1994), Science.',
+  re:1600, ro:0.15, fr:0.15, disp:0, steps:3},
+];
+if(glErr) uiNoGL(glErr,LESSONS);
+let lesson=0, N=64, TX=8, AW=512, AH=512;
+
+/* ---------- GL ---------- */
+const VS=`#version 300 es
+layout(location=0) in vec2 aPos; out vec2 vUv;
+void main(){ vUv=aPos*0.5+0.5; gl_Position=vec4(aPos,0.0,1.0); }`;
+const HEAD=`#version 300 es
+precision highp float; precision highp int; precision highp sampler2D;
+in vec2 vUv;
+uniform int uN, uTX;
+ivec2 tex3(ivec3 v){ v=(v+uN*4)%uN; return ivec2(v.x+(v.z%uTX)*uN, v.y+(v.z/uTX)*uN); }
+ivec3 vox(ivec2 p){ return ivec3(p.x%uN, p.y%uN, p.x/uN+(p.y/uN)*uTX); }
+int kw(int i){ return i<uN/2 ? i : i-uN; }
+vec2 cm(vec2 a, vec2 b){ return vec2(a.x*b.x-a.y*b.y, a.y*b.x+a.x*b.y); }
+vec2 I(vec2 z){ return vec2(-z.y,z.x); }
+vec2 cj(vec2 z){ return vec2(z.x,-z.y); }
+`;
+const ONE=HEAD+`out vec4 o;\n`;
+const FFT=ONE+`
+uniform sampler2D uIn; uniform int uDim, uSub; uniform float uSign;
+void main(){
+  ivec3 v=vox(ivec2(gl_FragCoord.xy));
+  int idx = uDim==0 ? v.x : (uDim==1 ? v.y : v.z);
+  int h=uSub/2, ev=(idx/uSub)*h+idx%h, od=ev+uN/2;
+  ivec3 ve=v, vo=v;
+  if(uDim==0){ ve.x=ev; vo.x=od; } else if(uDim==1){ ve.y=ev; vo.y=od; } else { ve.z=ev; vo.z=od; }
+  vec4 e=texelFetch(uIn,tex3(ve),0), d=texelFetch(uIn,tex3(vo),0);
+  float a=uSign*6.28318530718*float(idx%uSub)/float(uSub);
+  vec2 tw=vec2(cos(a),sin(a));
+  o=vec4(e.xy+cm(tw,d.xy), e.zw+cm(tw,d.zw));
+}`;
+/* spectral (u,v,w,b) -> packed inputs for inverse FFT: P1=(u+iv, w+i wx), P2=(wy+i wz, b) */
+const PREP=HEAD+`
+layout(location=0) out vec4 o1; layout(location=1) out vec4 o2;
+uniform sampler2D uUA, uUB;
+void main(){
+  ivec2 p=ivec2(gl_FragCoord.xy); ivec3 v=vox(p); vec3 k=vec3(kw(v.x),kw(v.y),kw(v.z));
+  vec4 A=texelFetch(uUA,p,0), B=texelFetch(uUB,p,0); vec2 uh=A.xy, vh=A.zw, wh=B.xy, bh=B.zw;
+  vec2 ox=I(k.y*wh-k.z*vh), oy=I(k.z*uh-k.x*wh), oz=I(k.x*vh-k.y*uh);
+  o1=vec4(uh+I(vh), wh+I(ox)); o2=vec4(oy+I(oz),bh);
+}`;
+/* physical space: nonlinear momentum tendency u x w + forcing, packed (Nx+iNy, Nz);
+   buoyancy flux u b packed (ub+i vb, wb); plus visualisation fields (|w|, wz, |u|, b) */
+const PHYS=HEAD+`
+layout(location=0) out vec4 o1; layout(location=1) out vec4 o2; layout(location=2) out vec4 o3;
+uniform sampler2D uP1, uP2; uniform float uFa, uKf, uF, uN2;
+void main(){
+  ivec2 p=ivec2(gl_FragCoord.xy); ivec3 v=vox(p);
+  vec4 a=texelFetch(uP1,p,0), c=texelFetch(uP2,p,0);
+  vec3 u=vec3(a.x,a.y,a.z), w=vec3(a.w,c.x,c.y); float b=c.z;
+  vec3 n=cross(u,w);
+  if(uFa!=0.0) n.x+=uFa*sin(uKf*6.28318530718*float(v.y)/float(uN));
+  o1=vec4(n.x,n.y,n.z,0.0);
+  o2=vec4(u*b,0.0);
+  o3=vec4(length(w), w.z, length(u), b);
+}`;
+const COMMON_SPEC=`
+uniform float uKc, uNorm;
+vec3 kvec(ivec3 v){ return vec3(kw(v.x),kw(v.y),kw(v.z)); }
+bool keep(ivec3 v){ vec3 k=abs(kvec(v)); return max(max(k.x,k.y),k.z)<uKc && v.x!=uN/2 && v.y!=uN/2 && v.z!=uN/2; }
+/* the forward FFT of (f1 + i f2, f3 + i f4) with f real: recover the four transforms */
+void unpack(sampler2D H, ivec2 p, ivec3 v, out vec2 a, out vec2 b, out vec2 c, out vec2 d){
+  vec4 h=texelFetch(H,p,0), hm=texelFetch(H,tex3(ivec3(uN)-v),0);
+  a=0.5*(h.xy+cj(hm.xy))*uNorm; b=0.5*(h.xy-cj(hm.xy)); b=vec2(b.y,-b.x)*uNorm;
+  c=0.5*(h.zw+cj(hm.zw))*uNorm; d=0.5*(h.zw-cj(hm.zw)); d=vec2(d.y,-d.x)*uNorm;
+}
+void project(vec3 k, inout vec2 a, inout vec2 b, inout vec2 c){
+  float k2=dot(k,k); if(k2==0.0){ a=b=c=vec2(0.0); return; }
+  vec2 kd=(k.x*a+k.y*b+k.z*c)/k2; a-=k.x*kd; b-=k.y*kd; c-=k.z*kd;
+}`;
+/* set spectral state from a forward-transformed physical field */
+const SETS=HEAD+COMMON_SPEC+`
+layout(location=0) out vec4 o1; layout(location=1) out vec4 o2;
+uniform sampler2D uH;
+void main(){
+  ivec2 p=ivec2(gl_FragCoord.xy); ivec3 v=vox(p);
+  vec2 a,b,c,d; unpack(uH,p,v,a,b,c,d);
+  if(!keep(v)){ a=b=c=d=vec2(0.0); }
+  project(kvec(v),a,b,c);
+  o1=vec4(a,b); o2=vec4(c,d);
+}`;
+const UPD=HEAD+COMMON_SPEC+`
+layout(location=0) out vec4 o1; layout(location=1) out vec4 o2; layout(location=2) out vec4 o3; layout(location=3) out vec4 o4;
+uniform sampler2D uUA, uUB, uH, uG, uNA1, uNB1, uNA2, uNB2; uniform vec3 uC; uniform float uDt, uLag1, uLag2, uNu, uFilt, uFc, uNb;
+/* Exact linear waves (rotation f about z, stratification N). In the Craya-Herring basis
+   e1 = k x z/|k x z|, e2 = k x e1/|k|, with theta = b/N, the linear dynamics is d/dt x = Om x x for
+   x = (a, c, theta), Om = (N kh/k, 0, -f kz/k): a rotation at the dispersion-relation frequency.
+   Rodrigues' formula advances it exactly, conserving energy. */
+vec3 rot(vec3 x, vec3 n, float C, float S){ return x*C + cross(n,x)*S + n*dot(n,x)*(1.0-C); }
+void waves(vec3 k, float tau, inout vec2 ux, inout vec2 uy, inout vec2 uz, inout vec2 bb){
+  float kh=length(k.xy), kk=length(k);
+  if(kk==0.0 || (uFc==0.0 && uNb==0.0)) return;
+  if(kh==0.0){ float ph=uFc*tau, C=cos(ph), S=sin(ph); vec2 u0=ux, v0=uy; ux=u0*C+v0*S; uy=-u0*S+v0*C; return; }
+  vec3 e1=vec3(k.y,-k.x,0.0)/kh, e2=vec3(k.x*k.z,k.y*k.z,-kh*kh)/(kh*kk);
+  vec2 a=e1.x*ux+e1.y*uy, c=e2.x*ux+e2.y*uy+e2.z*uz, th= uNb>0.0 ? bb/uNb : vec2(0.0);
+  float al=uFc*k.z/kk, be=uNb*kh/kk, om=sqrt(al*al+be*be);
+  if(om==0.0) return;
+  vec3 n=vec3(be,0.0,-al)/om; float C=cos(om*tau), S=sin(om*tau);
+  vec3 xr=rot(vec3(a.x,c.x,th.x),n,C,S), xi=rot(vec3(a.y,c.y,th.y),n,C,S);
+  a=vec2(xr.x,xi.x); c=vec2(xr.y,xi.y); th=vec2(xr.z,xi.z);
+  ux=a*e1.x+c*e2.x; uy=a*e1.y+c*e2.y; uz=c*e2.z;
+  if(uNb>0.0) bb=th*uNb;
+}
+void main(){
+  ivec2 p=ivec2(gl_FragCoord.xy); ivec3 v=vox(p); vec3 k=kvec(v);
+  vec2 a,b,c,s; unpack(uH,p,v,a,b,c,s);
+  vec2 fx,fy,fz,z0; unpack(uG,p,v,fx,fy,fz,z0);
+  vec2 nb = s - I(k.x*fx+k.y*fy+k.z*fz);
+  if(!keep(v)){ a=b=c=nb=vec2(0.0); }
+  project(k,a,b,c);
+  float k2=dot(k,k), E=exp(-uNu*k2*uDt), E1=exp(-uNu*k2*uLag1), E2=exp(-uNu*k2*uLag2);
+  vec4 A=texelFetch(uUA,p,0), B=texelFetch(uUB,p,0);
+  vec4 N1A=texelFetch(uNA1,p,0), N2A=texelFetch(uNA2,p,0), N1B=texelFetch(uNB1,p,0), N2B=texelFetch(uNB2,p,0);
+  /* integrating factor for viscosity and waves: older tendencies are carried forward to the present by their
+     actual ages (uLag1 = t_n - t_(n-1), uLag2 = t_n - t_(n-2)), which differ from dt and 2 dt when dt adapts */
+  waves(k,uLag1,N1A.xy,N1A.zw,N1B.xy,N1B.zw);
+  waves(k,uLag2,N2A.xy,N2A.zw,N2B.xy,N2B.zw);
+  vec2 ua=E*(A.xy+uDt*(uC.x*a +uC.y*E1*N1A.xy+uC.z*E2*N2A.xy));
+  vec2 ub=E*(A.zw+uDt*(uC.x*b +uC.y*E1*N1A.zw+uC.z*E2*N2A.zw));
+  vec2 uc=E*(B.xy+uDt*(uC.x*c +uC.y*E1*N1B.xy+uC.z*E2*N2B.xy));
+  vec2 bb=E*(B.zw+uDt*(uC.x*nb+uC.y*E1*N1B.zw+uC.z*E2*N2B.zw));
+  float km=length(k)/uKc; float f=exp(-uFilt*pow(km,36.0));
+  ua*=f; ub*=f; uc*=f; bb*=f;
+  if(!keep(v)){ ua=ub=uc=bb=vec2(0.0); }
+  project(k,ua,ub,uc);
+  waves(k,uDt,ua,ub,uc,bb);
+  o1=vec4(ua,ub); o2=vec4(uc,bb); o3=vec4(a,b); o4=vec4(c,nb);
+}`;
+const INIT=ONE+`
+uniform int uKind; uniform float uKf; uniform sampler2D uM; uniform int uNM;
+void main(){
+  ivec3 v=vox(ivec2(gl_FragCoord.xy)); vec3 x=6.28318530718*vec3(v)/float(uN);
+  vec3 u=vec3(0.0);
+  if(uKind==0) u=vec3(sin(x.x)*cos(x.y)*cos(x.z), -cos(x.x)*sin(x.y)*cos(x.z), 0.0);
+  if(uKind==1) u.x=sin(uKf*x.y);
+  for(int i=0;i<1024;i++){ if(i>=uNM) break; vec4 m=texelFetch(uM,ivec2(i,0),0); u+=texelFetch(uM,ivec2(i,1),0).xyz*cos(dot(m.xyz,x)+m.w); }
+  o=vec4(u.x,u.y,u.z,0.0);
+}`;
+const RED0=ONE+`uniform sampler2D uS;
+void main(){ ivec2 p=2*ivec2(gl_FragCoord.xy); ivec2 m=textureSize(uS,0)-1;
+  vec4 a=texelFetch(uS,min(p,m),0), b=texelFetch(uS,min(p+ivec2(1,0),m),0), c=texelFetch(uS,min(p+ivec2(0,1),m),0), d=texelFetch(uS,min(p+ivec2(1,1),m),0);
+  o=max(max(abs(a),abs(b)),max(abs(c),abs(d))); }`;
+const VOL=HEAD.replace('precision highp float;', (linF?'#define LINF\n':'')+'precision highp float;')+`
+uniform sampler2D uV; uniform mat3 uRot; uniform float uDist, uScale, uThr, uAsp; uniform int uMode;
+vec3 inferno(float t){
+  t=clamp(t,0.0,1.0);
+  const vec3 c0=vec3(0.0002,0.0016,-0.0194), c1=vec3(0.1065,0.5640,3.9327), c2=vec3(11.6025,-3.9728,-15.9424),
+  c3=vec3(-41.7039,17.4364,44.3541), c4=vec3(77.1629,-33.4023,-81.8073), c5=vec3(-71.3194,32.6261,73.2095), c6=vec3(25.1311,-12.2427,-23.0703);
+  return c0+t*(c1+t*(c2+t*(c3+t*(c4+t*(c5+t*c6)))));
+}
+vec3 div(float t){
+  t=clamp(t,-1.0,1.0);
+  vec3 mid=vec3(0.96,0.96,0.95), nm=vec3(0.36,0.62,0.80), n=vec3(0.05,0.20,0.42), pm=vec3(0.93,0.50,0.40), p=vec3(0.45,0.03,0.12);
+  float a=abs(t); vec3 lo= t<0.0 ? nm : pm, hi= t<0.0 ? n : p;
+  return a<0.5 ? mix(mid,lo,a*2.0) : mix(lo,hi,(a-0.5)*2.0);
+}
+vec4 slice(int z, vec2 xy){
+  vec2 org=vec2(float((z%uTX)*uN), float((z/uTX)*uN));
+#ifdef LINF
+  vec2 asz=vec2(textureSize(uV,0));
+  vec2 st=clamp(xy*float(uN),0.5,float(uN)-0.5);
+  return texture(uV,(org+st)/asz);
+#else
+  vec2 f=xy*float(uN)-0.5; vec2 i0=floor(f); vec2 w=f-i0; ivec2 a=ivec2(i0);
+  ivec2 o=ivec2(org); int n=uN;
+  vec4 s00=texelFetch(uV,o+ivec2((a.x+n)%n,(a.y+n)%n),0), s10=texelFetch(uV,o+ivec2((a.x+1+n)%n,(a.y+n)%n),0),
+       s01=texelFetch(uV,o+ivec2((a.x+n)%n,(a.y+1+n)%n),0), s11=texelFetch(uV,o+ivec2((a.x+1+n)%n,(a.y+1+n)%n),0);
+  return mix(mix(s00,s10,w.x),mix(s01,s11,w.x),w.y);
+#endif
+}
+vec4 samp(vec3 q){
+  q=fract(q); float zf=q.z*float(uN)-0.5; float z0=floor(zf); float t=zf-z0;
+  int za=(int(z0)+uN)%uN, zb=(za+1)%uN;
+  return mix(slice(za,q.xy),slice(zb,q.xy),t);
+}
+out vec4 col;
+void main(){
+  vec2 ndc=vUv*2.0-1.0; ndc.x*=uAsp;
+  if(uMode>0){
+    vec2 q=vUv; q.x=(q.x-0.5)*uAsp+0.5;
+    if(q.x<0.0||q.x>1.0){ col=vec4(0.016,0.078,0.102,1.0); return; }
+    vec4 s = uMode<=2 ? slice(uN/2,q) : samp(vec3(q.x,0.5,q.y));
+    if(uMode==1||uMode==4) col=vec4(div(s.y/(uScale*0.5)),1.0);
+    else if(uMode==3) col=vec4(div(s.w/(uScale*0.6)),1.0);
+    else col=vec4(inferno(s.z/uScale),1.0);
+    return;
+  }
+  vec3 ro=uRot*vec3(0.0,0.0,uDist), rd=normalize(uRot*vec3(ndc,-2.2));
+  vec3 t0=(vec3(-1.0)-ro)/rd, t1=(vec3(1.0)-ro)/rd;
+  vec3 tmin=min(t0,t1), tmax=max(t0,t1);
+  float tn=max(max(tmin.x,tmin.y),tmin.z), tf=min(min(tmax.x,tmax.y),tmax.z);
+  vec3 bg=vec3(0.016,0.078,0.102)+0.03*(1.0-length(ndc)*0.5);
+  if(tn>tf||tf<0.0){ col=vec4(bg,1.0); return; }
+  tn=max(tn,0.0);
+  const int STEPS=160;
+  float dt=(tf-tn)/float(STEPS);
+  vec3 acc=vec3(0.0); float al=0.0;
+  float jit=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);
+  for(int i=0;i<STEPS;i++){
+    float tt=tn+(float(i)+jit)*dt; vec3 pos=ro+rd*tt;
+    vec4 s=samp(vec3(pos.x,pos.z,pos.y)*0.5+0.5);
+    float m=s.x/uScale;
+    float d=smoothstep(uThr,uThr+0.25,m);
+    if(d>0.0){
+      float a=1.0-exp(-d*dt*9.0);
+      vec3 c=inferno(0.35+0.65*clamp((m-uThr)/(1.0-uThr),0.0,1.0));
+      acc+=(1.0-al)*a*c; al+=(1.0-al)*a;
+      if(al>0.97) break;
+    }
+  }
+  vec3 pe=ro+rd*tn; vec3 ab=abs(pe); float edge=0.0;
+  float e1=max(max(min(ab.x,ab.y),min(ab.y,ab.z)),min(ab.x,ab.z));
+  edge=smoothstep(0.985,0.998,e1)*0.25;
+  col=vec4(bg*(1.0-al)+acc+edge*(1.0-al),1.0);
+}`;
+
+gl.bindVertexArray(gl.createVertexArray());
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+function sh(type,src){ const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) fatal('Shader compile error: '+gl.getShaderInfoLog(s)); return s; }
+const vso=sh(gl.VERTEX_SHADER,VS);
+function prog(fs){ const p=gl.createProgram(); gl.attachShader(p,vso); gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs)); gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS)) fatal('Link error: '+gl.getProgramInfoLog(p));
+  const L={}; return {p,u:n=>(n in L)?L[n]:(L[n]=gl.getUniformLocation(p,n))}; }
+const PR={fft:prog(FFT),prep:prog(PREP),phys:prog(PHYS),sets:prog(SETS),upd:prog(UPD),init:prog(INIT),red:prog(RED0),vol:prog(VOL)};
+
+let pool=[], fbCache=new Map(), T={};
+function mkTex(w,h,filt){ const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filt); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filt);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,w,h,0,gl.RGBA,gl.FLOAT,null); const o={tex:t,w,h,id:pool.length}; pool.push(o); return o; }
+function fbo(list){
+  const key=list.map(t=>t.id).join(','); if(fbCache.has(key)) return fbCache.get(key);
+  const fb=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+  list.forEach((t,i)=>gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0+i,gl.TEXTURE_2D,t.tex,0));
+  gl.drawBuffers(list.map((_,i)=>gl.COLOR_ATTACHMENT0+i));
+  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE) fatal('Float framebuffer not supported.');
+  const r={fb,w:list[0].w,h:list[0].h}; fbCache.set(key,r); return r;
+}
+function alloc(){
+  for(let i=0;i<8&&gl.getError()!==gl.NO_ERROR;i++);   /* clear stale errors so the check below sees only this allocation */
+  for(const t of pool) gl.deleteTexture(t.tex); for(const f of fbCache.values()) gl.deleteFramebuffer(f.fb);
+  pool=[]; fbCache=new Map();
+  TX = N===128?16:8; AW=N*TX; AH=N*(N/TX);
+  const n=gl.NEAREST;
+  T.UA=[mkTex(AW,AH,n),mkTex(AW,AH,n)]; T.UB=[mkTex(AW,AH,n),mkTex(AW,AH,n)];
+  T.P1=mkTex(AW,AH,n); T.P2=mkTex(AW,AH,n); T.Q=mkTex(AW,AH,n); T.G=mkTex(AW,AH,n); T.VIS=mkTex(AW,AH,linF?gl.LINEAR:gl.NEAREST);
+  T.s=[mkTex(AW,AH,n),mkTex(AW,AH,n)];
+  T.NA=[mkTex(AW,AH,n),mkTex(AW,AH,n),mkTex(AW,AH,n)]; T.NB=[mkTex(AW,AH,n),mkTex(AW,AH,n),mkTex(AW,AH,n)];
+  T.red=[]; let w=AW,h=AH; while(w>1||h>1){ w=Math.max(1,w>>1); h=Math.max(1,h>>1); T.red.push(mkTex(w,h,n)); }
+  cur=0; hist=[0,1,2];
+  if(N>64&&gl.getError()===gl.OUT_OF_MEMORY){ N=64; $('grid').value=N; alloc(); flash('There is not enough graphics memory for 128³ on this device, so the grid is 64³.'); }
+}
+let cur=0, hist=[0,1,2];
+function use(pr,targets){ gl.useProgram(pr.p);
+  if(targets){ const f=fbo(targets); gl.bindFramebuffer(gl.FRAMEBUFFER,f.fb); gl.viewport(0,0,f.w,f.h); }
+  else { gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,canvas.width,canvas.height); }
+  gl.uniform1i(pr.u('uN'),N); gl.uniform1i(pr.u('uTX'),TX); }
+function tx(pr,name,unit,t){ gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(gl.TEXTURE_2D,t.tex); gl.uniform1i(pr.u(name),unit); }
+const tri=()=>gl.drawArrays(gl.TRIANGLES,0,3);
+function fft3(src,sign,dst){
+  const lg=Math.log2(N), pr=PR.fft; let k=0, s=src; const total=3*lg;
+  for(let d=0;d<3;d++) for(let st=1;st<=lg;st++){
+    k++; const last=k===total; const out=last?dst:(s===T.s[0]?T.s[1]:T.s[0]);
+    use(pr,[out]); tx(pr,'uIn',0,s); gl.uniform1i(pr.u('uDim'),d); gl.uniform1i(pr.u('uSub'),1<<st); gl.uniform1f(pr.u('uSign'),sign); tri(); s=out; }
+}
+function specCommon(pr){ gl.uniform1f(pr.u('uKc'),N/3); gl.uniform1f(pr.u('uNorm'),1/(N*N*N)); }
+
+/* ---------- physics ---------- */
+const L_=()=>LESSONS[lesson];
+const Lref=()=>L_().kind===1?1/L_().kf:L_().kind===0?1:1/3;
+const nu=()=>1*Lref()/prm.re;
+/* the clock shown to the student: model time is in box units (box = 2π, U = 1); one eddy turnover L/U is Lref of them */
+function uiClock(){ return t/Lref(); }
+const fcor=()=>Number.isFinite(prm.ro)?1/(prm.ro*Lref()):0;   /* f = 2 Omega, with U = 1 */
+const nbv=()=>Number.isFinite(prm.fr)?1/(prm.fr*Lref()):0;    /* buoyancy frequency N */
+let t=0, paused=false, frames=0, nab=0, dt=0.02, dtH=[0.02,0.02], stats=[1,1,1,0];
+/* Adams-Bashforth weights for a step h after steps h1 and h2 (variable-step AB2 and AB3; the usual 3/2, -1/2 and
+   23/12, -16/12, 5/12 when the steps are equal), so the adaptive time step keeps the scheme third order */
+function abW(n,h,h1,h2){ if(n===0) return [1,0,0]; if(n===1){ const r=h/h1; return [1+r/2,-r/2,0]; }
+  const a=h*h*h/3, b=h*h/2;
+  return [(a+(2*h1+h2)*b+h1*(h1+h2)*h)/(h*h1*(h1+h2)), -(a+(h1+h2)*b)/(h*h1*h2), (a+h1*b)/(h*h2*(h1+h2))]; }
+function step(){
+  const L=L_();
+  let pr=PR.prep; use(pr,[T.P1,T.P2]); tx(pr,'uUA',0,T.UA[cur]); tx(pr,'uUB',1,T.UB[cur]); tri();
+  fft3(T.P1,1,T.P1); fft3(T.P2,1,T.P2);
+  pr=PR.phys; use(pr,[T.Q,T.G,T.VIS]); tx(pr,'uP1',0,T.P1); tx(pr,'uP2',1,T.P2);
+  gl.uniform1f(pr.u('uFa'),L.kind===1?nu()*L.kf*L.kf:0); gl.uniform1f(pr.u('uKf'),L.kf||0);
+  gl.uniform1f(pr.u('uF'),fcor()); gl.uniform1f(pr.u('uN2'),nbv()**2); tri();
+  fft3(T.Q,-1,T.Q); fft3(T.G,-1,T.G);
+  const c=abW(nab,dt,dtH[0],dtH[1]);
+  const nx=1-cur, h0=hist[0], h1=hist[1], h2=hist[2];
+  pr=PR.upd; use(pr,[T.UA[nx],T.UB[nx],T.NA[h2],T.NB[h2]]); specCommon(pr);
+  tx(pr,'uUA',0,T.UA[cur]); tx(pr,'uUB',1,T.UB[cur]); tx(pr,'uH',2,T.Q); tx(pr,'uG',7,T.G);
+  tx(pr,'uNA1',3,T.NA[h0]); tx(pr,'uNB1',4,T.NB[h0]); tx(pr,'uNA2',5,T.NA[h1]); tx(pr,'uNB2',6,T.NB[h1]);
+  gl.uniform3f(pr.u('uC'),...c); gl.uniform1f(pr.u('uDt'),dt); gl.uniform1f(pr.u('uLag1'),dtH[0]); gl.uniform1f(pr.u('uLag2'),dtH[0]+dtH[1]);
+  gl.uniform1f(pr.u('uNu'),nu()); gl.uniform1f(pr.u('uFilt'),36.0);
+  gl.uniform1f(pr.u('uFc'),fcor()); gl.uniform1f(pr.u('uNb'),nbv()); tri();
+  cur=nx; hist=[h2,h0,h1]; nab++; t+=dt; dtH=[dt,dtH[0]];
+}
+function refreshVis(){
+  let pr=PR.prep; use(pr,[T.P1,T.P2]); tx(pr,'uUA',0,T.UA[cur]); tx(pr,'uUB',1,T.UB[cur]); tri();
+  fft3(T.P1,1,T.P1); fft3(T.P2,1,T.P2);
+  pr=PR.phys; use(pr,[T.Q,T.G,T.VIS]); tx(pr,'uP1',0,T.P1); tx(pr,'uP2',1,T.P2); gl.uniform1f(pr.u('uFa'),0);
+  gl.uniform1f(pr.u('uF'),0); gl.uniform1f(pr.u('uN2'),0); tri();
+}
+const rb=new Float32Array(4);
+function measure(){
+  let pr=PR.red; let src=T.VIS;
+  for(const r of T.red){ use(pr,[r]); tx(pr,'uS',0,src); tri(); src=r; }
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo([src]).fb); gl.readPixels(0,0,1,1,gl.RGBA,gl.FLOAT,rb); return [...rb];
+}
+function retune(){ stats=measure(); const umax=Math.max(stats[2],0.05), wmax=Math.max(fcor(),nbv());
+  const d=Math.min(0.35*(2*Math.PI/N)/umax,0.1,wmax>0?1.0/wmax:1);
+  dt= nab>0 ? Math.min(d,1.25*dt) : d; }   /* grow the step gently, so the variable-step weights stay well behaved */
+/* Initial fields are built from Fourier modes with a seeded random generator, so every reset of an experiment gives
+   exactly the same start and runs with different Ro, Fr or Re can be compared fairly. Each mode is cos(k.x + phase)
+   times an amplitude perpendicular to k (divergence free), one mode per +-k pair. */
+function rng(seed){ let a=seed>>>0; return ()=>{ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }; }
+function shellModes(R,lo,hi,opts){
+  const out=[], km=Math.ceil(hi), gauss=()=>Math.sqrt(-2*Math.log(R()+1e-12))*Math.cos(2*Math.PI*R());
+  for(let x=0;x<=km;x++) for(let y=-km;y<=km;y++) for(let z=-km;z<=km;z++){
+    if(x===0&&(y<0||(y===0&&z<=0))) continue;                 /* half space: one of each +-k pair */
+    if(opts.flat&&z!==0) continue; if(opts.noFlat&&z===0) continue;
+    const m=Math.hypot(x,y,z); if(m<=lo||m>=hi) continue;
+    let a=[gauss(),gauss(),opts.flat?0:gauss()];
+    const kd=(a[0]*x+a[1]*y+a[2]*z)/(m*m); a=a.map((v,i)=>v-kd*[x,y,z][i]);  /* make it perpendicular to k */
+    const n=Math.hypot(...a)||1, amp=Math.sqrt(opts.spec(m));
+    out.push({k:[x,y,z],ph:2*Math.PI*R(),a:a.map(v=>v*amp/n)});
+  }
+  return out;
+}
+function scaleTo(ms,E){ const e=ms.reduce((s,m)=>s+(m.a[0]**2+m.a[1]**2+m.a[2]**2)/4,0); ms.forEach(m=>m.a=m.a.map(v=>v*Math.sqrt(E/e))); return ms; }
+/* energy per mode for a spectrum E(k) ~ k^4 exp(-2 (k/3)^2), which peaks at k = 3 (modes per shell grow like k^2) */
+const vkSpec=k=>k*k*Math.exp(-2*k*k/9);
+function initModes(kind){
+  if(kind===3) return scaleTo(shellModes(rng(20261),1.5,4.5,{spec:vkSpec}),0.5);          /* E0 = 1/2: rms speed 1 */
+  if(kind===2) return [...scaleTo(shellModes(rng(20262),1.5,4.5,{spec:vkSpec,flat:true}),0.5),
+                       ...scaleTo(shellModes(rng(20263),1.5,4.5,{spec:vkSpec,noFlat:true}),NOISE2D)];
+  if(kind===1) return scaleTo(shellModes(rng(20264),1.5,4.5,{spec:vkSpec}),1e-3);
+  return scaleTo(shellModes(rng(20260),1.5,3.5,{spec:()=>1}),1e-8);                       /* Taylor-Green: tiny noise to break symmetry */
+}
+let NOISE2D=2e-6*0.5;   /* energy of the 3D noise in "A 2D flow in a 3D box": two millionths of the total */
+let modeTex=null;
+function initState(){
+  const L=L_(), pr=PR.init; use(pr,[T.Q]);
+  gl.uniform1i(pr.u('uKind'),L.kind); gl.uniform1f(pr.u('uKf'),L.kf||0);
+  const ms=initModes(L.kind), nm=Math.min(ms.length,1024), buf=new Float32Array(1024*2*4);
+  for(let i=0;i<nm;i++){ buf.set([...ms[i].k,ms[i].ph],4*i); buf.set([...ms[i].a,0],4*(1024+i)); }
+  if(!modeTex){ modeTex=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,modeTex);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST); }
+  gl.bindTexture(gl.TEXTURE_2D,modeTex); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,1024,2,0,gl.RGBA,gl.FLOAT,buf);
+  tx(pr,'uM',0,{tex:modeTex}); gl.uniform1i(pr.u('uNM'),nm); tri();
+  fft3(T.Q,-1,T.Q);
+  const s=PR.sets; use(s,[T.UA[cur],T.UB[cur]]); specCommon(s); tx(s,'uH',0,T.Q); tri();
+  t=0; nab=0; lastE=null; E0=null; refreshVis(); retune(); spectrum(true);
+}
+
+/* ---------- spectrum and dissipation (CPU, from a readback) ---------- */
+let lastE=null, specE=null, bufA=null, bufB=null, specStale=false;
+function spectrum(force){
+  if(!bufA||bufA.length!==AW*AH*4){ bufA=new Float32Array(AW*AH*4); bufB=new Float32Array(AW*AH*4); }
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo([T.UA[cur]]).fb); gl.readPixels(0,0,AW,AH,gl.RGBA,gl.FLOAT,bufA);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo([T.UB[cur]]).fb); gl.readPixels(0,0,AW,AH,gl.RGBA,gl.FLOAT,bufB);
+  const kmax=Math.floor(N/2), E=new Float64Array(kmax+2); let Ek=0, Ep=0, Zs=0, Skz=0, Skh=0;
+  const kw=i=>i<N/2?i:i-N, n2=nbv()**2;
+  for(let py=0;py<AH;py++) for(let px=0;px<AW;px++){
+    const i=4*(py*AW+px), x=px%N, y=py%N, z=Math.floor(px/N)+Math.floor(py/N)*TX;
+    const e=0.5*(bufA[i]**2+bufA[i+1]**2+bufA[i+2]**2+bufA[i+3]**2+bufB[i]**2+bufB[i+1]**2);
+    const ep=n2>0?0.5*(bufB[i+2]**2+bufB[i+3]**2)/n2:0;
+    if(e===0&&ep===0) continue;
+    const kx=kw(x),ky=kw(y),kz=kw(z), k2=kx*kx+ky*ky+kz*kz, sh=Math.round(Math.sqrt(k2));
+    if(sh<=kmax) E[sh]+=e; Ek+=e; Ep+=ep; Zs+=k2*(e+ep); Skz+=kz*kz*e; Skh+=(kx*kx+ky*ky)*e;
+  }
+  specE=E; const Et=Ek+Ep, an=Skh>0?Skz/Skh:0.5;
+  /* the time series is in turnover units: t in L/U and rates in U³/L (model rates times Lref) */
+  const lr=Lref(), tU=t/lr;
+  if(lastE!==null && t>lastE.t) DG.push({t:tU, eps:-(Et-lastE.E)/(t-lastE.t)*lr, visc:2*nu()*Zs*lr, an, ek:Ek, ep:Ep, E:Et, pes:Et>0?Ep/Et:0});
+  /* first sample after a reset or a change of Ro or Fr: no −dE/dt yet, and the dissipation line breaks here */
+  else if(lastE===null) DG.push({t:tU, eps:0, visc:2*nu()*Zs*lr, an, ek:Ek, ep:Ep, E:Et, pes:Et>0?Ep/Et:0, first:true});
+  if(E0===null) E0=Et;
+  lastE={t,E:Et}; specStale=false; energy=Ek; potE=Ep; aniso=an; viscDiss=2*nu()*Zs*lr;
+  diag();
+}
+let energy=0, potE=0, aniso=0.5, viscDiss=0, E0=null;
+/* ---------- diagnostics: energy spectrum and energy over time ---------- */
+const dgSeries=[];
+const DG={
+  /* in-place iterative radix-2 complex FFT on n strided samples */
+  fft(re,im,n,off,st){
+    for(let i=1,j=0;i<n;i++){ let bit=n>>1; for(;j&bit;bit>>=1) j^=bit; j^=bit;
+      if(i<j){ const a=off+i*st, b=off+j*st; let x=re[a]; re[a]=re[b]; re[b]=x; x=im[a]; im[a]=im[b]; im[b]=x; } }
+    for(let len=2;len<=n;len<<=1){ const h=len>>1, ang=-2*Math.PI/len, wr=Math.cos(ang), wi=Math.sin(ang);
+      for(let i=0;i<n;i+=len){ let cr=1, ci=0;
+        for(let j=0;j<h;j++){ const a=off+(i+j)*st, b=a+h*st;
+          const xr=re[b]*cr-im[b]*ci, xi=re[b]*ci+im[b]*cr; re[b]=re[a]-xr; im[b]=im[a]-xi; re[a]+=xr; im[a]+=xi;
+          const tt=cr*wr-ci*wi; ci=cr*wi+ci*wr; cr=tt; } } }
+  },
+  /* 2D FFT: rows in place, then columns as contiguous rows of a transposed scratch copy (cache friendly) */
+  fft2(re,im,nx,ny){ for(let y=0;y<ny;y++) DG.fft(re,im,nx,y*nx,1);
+    const n=nx*ny; if(!DG.tr||DG.tr.length!==n){ DG.tr=new Float64Array(n); DG.ti=new Float64Array(n); } const tr=DG.tr, ti=DG.ti;
+    for(let y=0;y<ny;y++) for(let x=0;x<nx;x++){ const a=y*nx+x, b=x*ny+y; tr[b]=re[a]; ti[b]=im[a]; }
+    for(let x=0;x<nx;x++) DG.fft(tr,ti,ny,x*ny,1);
+    for(let y=0;y<ny;y++) for(let x=0;x<nx;x++){ const a=y*nx+x, b=x*ny+y; re[a]=tr[b]; im[a]=ti[b]; } },
+  /* power-of-two block size that brings the longer side down to at most 256 cells for the spectrum */
+  dsFor(nx,ny){ let d=1; while(Math.max(nx,ny)/d>256) d*=2; return d; },
+  /* reusable zeroed scratch arrays */
+  buf(name,n){ let b=DG['_'+name]; if(!b||b.length!==n) b=DG['_'+name]=new Float64Array(n); else b.fill(0); return b; },
+  /* cached shell index table for an nx by ny grid */
+  shells(nx,ny){ const key=nx+'x'+ny; if(DG._shK===key) return DG._sh; const s=new Int32Array(nx*ny);
+    for(let my=0;my<ny;my++) for(let mx=0;mx<nx;mx++) s[my*nx+mx]=DG.shell(mx,my,nx,ny); DG._shK=key; DG._sh=s; return s; },
+  /* cached 2-2cos(2 pi m/n) table (squared wavenumber of the discrete Laplacian) */
+  lap(n){ const k='_lap'+n; if(DG[k]) return DG[k]; const c=new Float64Array(n); for(let m=0;m<n;m++) c[m]=2-2*Math.cos(2*Math.PI*m/n); return DG[k]=c; },
+  /* add a sample to the time series: drop samples with a non-finite number, drop samples from the future after a
+     rewind, and replace (rather than append) a sample taken at the same time */
+  push(s){ for(const k in s) if(typeof s[k]==='number'&&!Number.isFinite(s[k])) return false;
+    while(dgSeries.length&&dgSeries[dgSeries.length-1].t>s.t) dgSeries.pop();
+    const n=dgSeries.length; if(n&&dgSeries[n-1].t===s.t) dgSeries[n-1]=s; else dgSeries.push(s);
+    if(dgSeries.length>800) dgSeries.shift(); return true; },
+  /* previous runs: Reset keeps the finished run's time series (for the same experiment), up to two, drawn grey under
+     the new one and tagged with the settings that differ from the new run (the page's dgSettings() lists them).
+     A run much shorter than the newest kept one (a quick second Reset to fix another knob) is not kept. */
+  ghosts:[], runLesson:-1, runSet:null,
+  dur(d){ return d.length?d[d.length-1].t-d[0].t:0; },
+  settings(){ try{ return typeof dgSettings==='function'?dgSettings():[]; }catch(e){ return []; } },
+  reset(){ const g0=DG.ghosts[0], same=g0&&g0.lesson===DG.runLesson;
+    if(dgSeries.length>=3&&(!same||DG.dur(dgSeries)>0.25*DG.dur(g0.data))) DG.ghosts.unshift({data:dgSeries.slice(),lesson:DG.runLesson,set:DG.runSet||[]});
+    DG.runLesson=lesson; DG.runSet=DG.settings(); DG.ghosts=DG.ghosts.filter(g=>g.lesson===lesson).slice(0,2); dgSeries.length=0; },
+  /* what differs between a kept run and the run now: "prev: Re 100" */
+  tag(g,i){ const now=new Map(DG.runSet||[]), d=(g.set||[]).filter(([k,v])=>now.has(k)&&now.get(k)!==v).map(([k,v])=>k+' '+v);
+    return (i?'older':'prev')+(d.length?': '+d.join(', '):' (same settings)'); },
+  ghostOn(){ return DG.ghosts.length>0&&DG.ghosts[0].lesson===lesson; },
+  ghostNote(name){ if(!DG.ghostOn()) return ''; const n=DG.ghosts.length;
+    return ` Grey lines: the ${n>1?'two runs':'run'} before your last Reset (${DG.ghosts.map((g,i)=>DG.tag(g,i)).join('; ')}), every curve in the same line style, so you can change a setting, reset and compare.`; },
+  /* wavenumber shell, in cycles per length of the longer side */
+  shell(mx,my,nx,ny){ const a=mx<nx/2?mx:mx-nx, b=my<ny/2?my:my-ny, L=Math.max(nx,ny); return Math.round(L*Math.hypot(a/nx,b/ny)); },
+  hann(i,n){ return 0.5-0.5*Math.cos(2*Math.PI*(i+0.5)/n); },
+  /* text color, read from the page at most a few times a second; chart type size (larger in projector mode) */
+  ink(){ const n=performance.now(); if(!DG._ink||n-DG._inkT>250){ DG._ink=getComputedStyle(document.body).color; DG._bg=getComputedStyle(document.body).backgroundColor; DG._inkT=n; } return DG._ink; },
+  fs(){ return document.documentElement.classList.contains('big')?16:11; },
+  ctx(id){ const c=document.getElementById(id); if(!c) return null; const r=c.getBoundingClientRect(); if(r.width<10) return null;
+    const d=Math.min(devicePixelRatio||1,2);
+    if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){ c.width=Math.round(r.width*d); c.height=Math.round(r.height*d); }
+    const g=c.getContext('2d'); g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,r.width,r.height); DG.font(g); return [g,r.width,r.height]; },
+  font(g,w=''){ g.font=`${w}${DG.fs()}px IBM Plex Mono, monospace`; g.fillStyle=DG.ink(); g.textAlign='left'; g.textBaseline='alphabetic'; },
+  /* "nice" tick values between a and b (about n of them) */
+  ticks(a,b,n=4){ if(!(b>a)) return [a]; const s=(b-a)/n, p=10**Math.floor(Math.log10(s)), m=[1,2,5,10].find(m=>m*p>=s*0.999)*p, out=[];
+    for(let v=Math.ceil(a/m-1e-9)*m; v<=b+1e-9*m; v+=m) out.push(+v.toPrecision(12)); return out; },
+  fmt(v){ const a=Math.abs(v); return a===0?'0':a>=1e4||a<1e-3?v.toExponential(1).replace('e','×10^').replace('+',''):String(+v.toPrecision(4)); },
+  /* text with a halo in the chart background, kept inside [x0, x1] */
+  lab(g,s,x,y,x0=0,x1=1e9,al='left'){ const w=g.measureText(s).width; let L=al==='right'?x-w:al==='center'?x-w/2:x; L=Math.max(x0,Math.min(L,x1-w));
+    g.save(); g.textAlign='left'; g.lineWidth=3; g.lineJoin='round'; g.strokeStyle=DG._bg||'#000'; g.globalAlpha=0.9; g.strokeText(s,L,y); g.restore(); g.textAlign='left'; g.fillText(s,L,y); },
+  frame(g,W,H,pad,top,right,bot){ g.strokeStyle=DG.ink(); g.globalAlpha=0.5; g.lineWidth=1; g.beginPath(); g.moveTo(pad,top); g.lineTo(pad,H-bot); g.lineTo(W-right,H-bot); g.stroke(); g.globalAlpha=1; },
+  grid(g,x0,y0,x1,y1,xs,ys){ g.save(); g.strokeStyle=DG.ink(); g.globalAlpha=0.13; g.lineWidth=1; g.beginPath();
+    for(const X of xs){ g.moveTo(Math.round(X)+0.5,y0); g.lineTo(Math.round(X)+0.5,y1); } for(const Y of ys){ g.moveTo(x0,Math.round(Y)+0.5); g.lineTo(x1,Math.round(Y)+0.5); } g.stroke(); g.restore(); },
+  sup(n){ const S={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'}; return '10'+String(n).replace('−','-').split('').map(c=>S[c]||'').join(''); },
+  /* names written at the right end of each time series, so the curves do not depend on color alone */
+  names:{TE:'total',KE:'KE',PE:'PE',KE1:'KE₁',KE2:'KE₂',E:'E',Z:'Z'},
+  /* hover crosshair, guesses and copy buttons: each chart remembers how to redraw itself */
+  redraw:{}, hov:{}, guess:{}, csv:{}, onclick:{},
+  hook(id){ const c=document.getElementById(id); if(!c||c._dg) return; c._dg=true;
+    c.addEventListener('pointermove',e=>{ const r=c.getBoundingClientRect(); DG.hov[id]=e.clientX-r.left; if(DG.redraw[id]) DG.redraw[id](); });
+    c.addEventListener('pointerleave',()=>{ delete DG.hov[id]; if(DG.redraw[id]) DG.redraw[id](); });
+    c.addEventListener('click',e=>{ const f=DG.onclick[id]; if(f){ const r=c.getBoundingClientRect(); f(e.clientX-r.left); if(DG.redraw[id]) DG.redraw[id](); } });
+    /* a "Copy data (CSV)" button after the chart's legend */
+    const leg=c.parentNode.nextElementSibling, b=document.createElement('button'); b.type='button'; b.className='dgcopy'; b.textContent='Copy data (CSV)';
+    b.title='Copy the numbers behind this chart, as comma-separated values for a spreadsheet';
+    b.addEventListener('click',()=>DG.copy(DG.csv[id]?DG.csv[id]():'',b)); (leg&&leg.classList.contains('legend')?leg:c.parentNode).after(b); },
+  copy(txt,b){ const ok=()=>{ const o=b.textContent; b.textContent='Copied'; setTimeout(()=>{ b.textContent=o; },1500); };
+    const old=()=>{ const ta=document.createElement('textarea'); ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0'; document.body.append(ta); ta.select();
+      let r=false; try{ r=document.execCommand('copy'); }catch(e){} ta.remove(); if(r) ok(); else flash('Copying is blocked here; select the numbers from a saved file instead.'); };
+    if(!txt){ flash('No data yet: run the model first.'); return; }
+    if(navigator.clipboard&&window.isSecureContext) navigator.clipboard.writeText(txt).then(ok,old); else old(); },
+  /* log-log spectrum: curves [{E, color, dash, name}], o = {kmax, guides:[[slope,label]], mark:{k,label}, shade:k (grey from k on), k0}
+     returns what it drew: {mark:true|false} */
+  spec(id,curves,o){
+    DG.hook(id); DG.redraw[id]=()=>DG.spec(id,curves,o);
+    DG.csv[id]=()=>{ const km=Math.max(2,o.kmax); const rows=['k,'+curves.map((c,i)=>c.name||('E'+(i+1))).join(',')];
+      for(let k=1;k<=km;k++) rows.push(k+','+curves.map(c=>c.E[k]>0?c.E[k].toPrecision(6):'').join(',')); return rows.join('\n'); };
+    const out={mark:false}, c=DG.ctx(id); if(!c) return out; const [g,W,H]=c, f=DG.fs()/11, kmax=Math.max(2,o.kmax);
+    const pad=Math.round(40*f), pb=Math.round(32*f), top=Math.round(6*f), right=8;
+    let lo=Infinity, hi=-Infinity;
+    for(const cv of curves) for(let k=1;k<=kmax;k++){ const e=cv.E[k]; if(e>0){ if(e<lo) lo=e; if(e>hi) hi=e; } }
+    const lx=k=>pad+(W-pad-right)*Math.log(k)/Math.log(kmax);
+    /* x ticks: 1, 2, 5, 10, 20, 50 ... with labels on the powers of ten (and 2 and 5 when there is room) */
+    const xt=[]; for(let d=1;d<=kmax;d*=10) for(const m of [1,2,5]) if(m*d<=kmax) xt.push(m*d);
+    const room=(W-pad-right)/Math.log10(kmax)>110*f;
+    DG.frame(g,W,H,pad,top,right,pb);
+    if(o.shade&&o.shade<kmax){ g.save(); g.fillStyle='rgba(147,170,176,0.15)'; g.fillRect(lx(o.shade),top,W-right-lx(o.shade),H-pb-top); g.restore(); }
+    for(const k of xt){ const X=lx(k), p10=Math.log10(k)%1===0; if(p10||room){ g.textAlign='center'; g.fillText(String(k),Math.max(pad+6,Math.min(X,W-right-8)),H-pb+13*f); } }
+    g.textAlign='center'; g.globalAlpha=0.8; g.fillText(o.xlab||'k (cycles per domain)',(W+pad-right)/2,H-3); g.globalAlpha=1; g.textAlign='left';
+    if(!(hi>0)){ DG.grid(g,pad,top,W-right,H-pb,xt.map(lx),[]); g.globalAlpha=0.7; g.fillText('Run the model to fill this chart',pad+10,H/2); g.globalAlpha=1; return out; }
+    /* at most 8 decades; anything below the floor is left out (the line breaks) rather than drawn along the bottom */
+    const tp=Math.log10(hi)+0.4, bot=Math.max(Math.log10(lo),tp-8);
+    const ly=e=>top+(H-pb-top)*(tp-Math.log10(Math.max(e,10**bot)))/(tp-bot);
+    const d0=Math.ceil(bot), d1=Math.floor(tp), step=Math.max(1,Math.ceil((d1-d0+1)*18*f/(H-pb-top))), yd=[];
+    for(let d=d1;d>=d0;d--) yd.push(d);
+    DG.grid(g,pad,top,W-right,H-pb,xt.map(lx),yd.map(d=>ly(10**d)));
+    g.textAlign='right'; g.textBaseline='middle';
+    for(const d of yd) if((d1-d)%step===0) g.fillText(DG.sup(d),pad-4,ly(10**d));
+    g.textAlign='left'; g.textBaseline='alphabetic'; g.globalAlpha=0.8; g.fillText(o.ylab||'E(k)',pad+5,top+12*f); g.globalAlpha=1;
+    const ref=curves[0].E; let k0=o.k0||3; while(k0<kmax&&!(ref[k0]>0)) k0++;
+    const e0=ref[k0]||hi;
+    g.save(); g.beginPath(); g.rect(pad,top-2,W-pad-right,H-pb-top+2); g.clip();
+    const labs=[];
+    for(const [p,lab] of (o.guides||[])){
+      /* run the guide until it leaves the plotted range, then label its end */
+      let k1=kmax*0.6; const floor=10**(bot+0.3); if(e0*2*Math.pow(k1/k0,p)<floor) k1=k0*Math.pow(floor/(e0*2),1/p);
+      k1=Math.max(k1,k0*1.5);
+      const y1=ly(e0*2*Math.pow(k1/k0,p));
+      g.setLineDash([4,4]); g.strokeStyle=DG.ink(); g.globalAlpha=0.5; g.beginPath(); g.moveTo(lx(k0),ly(e0*2)); g.lineTo(lx(k1),y1); g.stroke(); g.setLineDash([]); g.globalAlpha=1;
+      labs.push([lab,lx(k1)+4,Math.max(top+10*f,Math.min(y1+4*f,H-pb-4))]); }
+    if(o.mark&&o.mark.k>1&&o.mark.k<kmax){ out.mark=true; const X=lx(o.mark.k); g.setLineDash([2,3]); g.strokeStyle='#5aa9e6'; g.lineWidth=1.5; g.beginPath(); g.moveTo(X,top); g.lineTo(X,H-pb); g.stroke(); g.setLineDash([]); g.lineWidth=1; }
+    for(const cv of curves){ g.strokeStyle=cv.color; g.lineWidth=cv.width||2; g.setLineDash(cv.dash||[]); g.beginPath(); let on=false;
+      for(let k=1;k<=kmax;k++){ const e=cv.E[k]; if(!(e>=10**bot)){ on=false; continue; } const X=lx(k), Y=ly(e); on?g.lineTo(X,Y):g.moveTo(X,Y); on=true; }
+      g.stroke(); g.setLineDash([]); }
+    g.restore();
+    /* labels last, with a halo, so they read over the data and stay inside the plot */
+    g.globalAlpha=0.9; for(const [s,x,y] of labs) DG.lab(g,s,x,y,pad+2,W-right-2); g.globalAlpha=1;
+    if(out.mark){ g.fillStyle='#5aa9e6'; DG.lab(g,o.mark.label,lx(o.mark.k)+4,top+24*f,pad+2,W-right-2); g.fillStyle=DG.ink(); }
+    /* hover: k and E(k) of each curve */
+    const hx=DG.hov[id]; if(hx!=null&&hx>=pad&&hx<=W-right){ const k=Math.max(1,Math.min(kmax,Math.round(Math.exp((hx-pad)/(W-pad-right)*Math.log(kmax)))));
+      const X=lx(k); g.save(); g.strokeStyle=DG.ink(); g.globalAlpha=0.6; g.beginPath(); g.moveTo(X,top); g.lineTo(X,H-pb); g.stroke(); g.restore();
+      const txt='k = '+k+'  '+curves.map(c=>(c.name?c.name+' ':'E ')+(c.E[k]>0?c.E[k].toExponential(2):'–')).join('  ');
+      DG.lab(g,txt,X+6,top+12*f+(o.ylab===''?0:14*f),pad+2,W-right-2); }
+    return out;
+  },
+  /* time series: data [{t, key: value}], keys [{key, color, dash, label}], o = {xs, xlab, norm:'each'|'common'|'abs',
+     ymax (abs), xr:[t0,t1] fixed range in axis units, refs:[{x,y,label}], hl:[{y,label}], guess:'label' (click to mark),
+     ghost:false to leave previous runs out, title (top line)}. Samples with first:true break the lines. */
+  lines(id,data,keys,o){
+    DG.hook(id); DG.redraw[id]=()=>DG.lines(id,data,keys,o);
+    const kname=k=>k.label||DG.names[k.key]||k.key;
+    DG.csv[id]=()=>{ const rows=[`run,${o.xlab.replace(/,/g,'')},`+keys.map(kname).join(',')], runs=[['now',data]].concat(o.ghost===false||!DG.ghostOn()?[]:DG.ghosts.map((g,i)=>[DG.tag(g,i).replace(/,/g,';'),g.data]));
+      for(const [n,d] of runs) for(const s of d) if(Number.isFinite(s.t)) rows.push(`"${n}",${+(s.t*o.xs).toPrecision(6)},`+keys.map(k=>Number.isFinite(s[k.key])?+s[k.key].toPrecision(6):'').join(','));
+      return rows.length>1?rows.join('\n'):''; };
+    if(o.guess) DG.onclick[id]=X=>{ const m=DG._map&&DG._map[id]; if(!m) return; const v=m.x0+(X-m.pad)/(m.w)*(m.x1-m.x0); if(v>=m.x0&&v<=m.x1) DG.guess[id]={v,lesson}; };
+    else delete DG.onclick[id];
+    const c=DG.ctx(id); if(!c) return; const [g,W,H]=c, f=DG.fs()/11, pb=Math.round(32*f), top=Math.round(18*f), right=Math.round(Math.max(44*f,8+Math.max(...keys.map(k=>g.measureText(kname(k)).width))));
+    const fin=d=>Number.isFinite(d.t);
+    data=data.filter(d=>fin(d)&&keys.every(k=>Number.isFinite(d[k.key])));
+    let gh=o.ghost===false||!DG.ghostOn()?[]:DG.ghosts.map(gg=>gg.data.filter(fin));
+    /* compare over the time actually run: kept runs are cut at 1.5 times the new run's length (at least their first few samples) */
+    if(!o.xr&&data.length>=2) gh=gh.map(gd=>{ if(gd.length<2) return gd; const lim=Math.max(data[0].t+1.5*(data[data.length-1].t-data[0].t),gd[Math.min(5,gd.length-1)].t); return gd.filter(d=>d.t<=lim); });
+    gh=gh.filter(gd=>gd.length>=2);
+    const all=data.concat(...gh);
+    let x0, x1; if(o.xr){ [x0,x1]=o.xr; } else if(all.length>=2){ x0=Math.min(...all.map(d=>d.t))*o.xs; x1=Math.max(Math.max(...all.map(d=>d.t))*o.xs,x0+1e-9); } else { x0=0; x1=1; }
+    /* y scale */
+    const mx={}; let common=0;
+    const use=(d,k)=>!(d.first&&k.brk);
+    for(const k of keys){ mx[k.key]=Math.max(1e-30,...data.filter(d=>use(d,k)).map(d=>Math.abs(d[k.key])||0),...gh.map(gd=>Math.max(0,...gd.filter(d=>use(d,k)).map(d=>Math.abs(d[k.key])||0)))); common=Math.max(common,mx[k.key]); }
+    const abs=o.norm==='abs', sym=abs&&!!o.sym, ymax=abs?(o.ymax||Math.max(o.yfloor||0,Math.max(...keys.map(k=>mx[k.key]))*1.1)):1;
+    const sc=k=>abs?ymax:o.norm==='each'?mx[k]:common;
+    const yt=sym?DG.ticks(-ymax,ymax,4):abs?DG.ticks(0,ymax,3):[0,0.25,0.5,0.75,1];
+    g.font=`${DG.fs()}px IBM Plex Mono, monospace`;
+    const pad=Math.round(Math.max(24*f,8+Math.max(...yt.map(v=>g.measureText(abs?DG.fmt(v):String(v)).width))));
+    const Wp=W-pad-right, X=t=>pad+Wp*(t*o.xs-x0)/(x1-x0), Y=(v,s)=>H-pb-(H-pb-top)*(sym?(v+s)/(2*s):v/s);
+    DG._map=DG._map||{}; DG._map[id]={x0,x1,pad,w:Wp};
+    DG.frame(g,W,H,pad,top,right,pb);
+    const xt=DG.ticks(x0,x1,Math.max(2,Math.round(Wp/(70*f))));
+    DG.grid(g,pad,top,W-right,H-pb,xt.map(v=>pad+Wp*(v-x0)/(x1-x0)),yt.filter(v=>v>(sym?-ymax:0)).map(v=>Y(v,abs?ymax:1)));
+    g.textAlign='center'; for(const v of xt){ const XX=pad+Wp*(v-x0)/(x1-x0); g.fillText(DG.fmt(v),Math.max(pad+8,Math.min(XX,W-right-6)),H-pb+13*f); }
+    g.globalAlpha=0.8; g.fillText(o.xlab,(W+pad-right)/2,H-3); g.globalAlpha=1;
+    g.textAlign='right'; g.textBaseline='middle'; for(const v of yt) if(!abs||sym||v>0||yt.length<4) g.fillText(abs?DG.fmt(v):v===0.25||v===0.75?'':String(v),pad-4,Y(v,abs?ymax:1)); g.textBaseline='alphabetic'; g.textAlign='left';
+    const hx=DG.hov[id], hov=hx!=null&&hx>=pad&&hx<=W-right;
+    if(!hov){ g.globalAlpha=0.75; g.textAlign='right'; g.fillText(o.title||(o.norm==='each'?'1 = each curve\'s maximum':o.norm==='abs'?'':'1 = largest total'),W-right,11*f); g.textAlign='left'; g.globalAlpha=1; }
+    g.save(); g.beginPath(); g.rect(pad,top-3,Wp+2,H-pb-top+3); g.clip();
+    if(sym){ g.strokeStyle=DG.ink(); g.globalAlpha=0.4; g.beginPath(); g.moveTo(pad,Y(0,ymax)); g.lineTo(W-right,Y(0,ymax)); g.stroke(); g.globalAlpha=1; }
+    for(const r of (o.hl||[])){ const YY=Y(r.y,ymax); g.setLineDash([4,4]); g.strokeStyle=DG.ink(); g.globalAlpha=0.55; g.beginPath(); g.moveTo(pad,YY); g.lineTo(W-right,YY); g.stroke(); g.setLineDash([]); g.globalAlpha=1; }
+    for(const r of (o.refs||[])){ const XX=pad+Wp*(r.x-x0)/(x1-x0), YY=Y(r.y,ymax); g.setLineDash([3,4]); g.strokeStyle=DG.ink(); g.globalAlpha=0.6; g.beginPath(); g.moveTo(XX,H-pb); g.lineTo(XX,YY); g.lineTo(XX+30*f,YY); g.stroke(); g.setLineDash([]); g.globalAlpha=1; }
+    const path=(d,kk,s)=>{ const k=kk.key; g.beginPath(); let on=false; for(const p of d){ if(p.first&&kk.brk){ on=false; continue; } const v=p[k]; if(!Number.isFinite(v)){ on=false; continue; } const xx=X(p.t), yy=Y(v,s); on?g.lineTo(xx,yy):g.moveTo(xx,yy); on=true; } g.stroke(); };
+    const ends=[];
+    gh.forEach((gd,i)=>{ g.strokeStyle='#8a9a9e'; g.globalAlpha=i?0.45:0.9; g.lineWidth=1.25;
+      for(const k of keys){ g.setLineDash(k.dash&&k.dash.length?k.dash:[]); path(gd,k,sc(k.key)); } g.setLineDash([]); g.globalAlpha=1; });
+    const show=data.length>=2;
+    if(show) for(const k of keys.slice().reverse()){ g.strokeStyle=k.color; g.lineWidth=k.width||2; g.setLineDash(k.dash||[]); path(data,k,sc(k.key)); g.setLineDash([]); }
+    /* your guess: a dashed coral line where the student clicked */
+    const gs=DG.guess[id]; if(o.guess&&gs&&gs.lesson===lesson){ const XX=pad+Wp*(gs.v-x0)/(x1-x0); g.strokeStyle='#ff6f59'; g.lineWidth=1.5; g.setLineDash([6,4]); g.beginPath(); g.moveTo(XX,top); g.lineTo(XX,H-pb); g.stroke(); g.setLineDash([]); g.lineWidth=1; }
+    g.restore();
+    for(const r of (o.refs||[])){ const XX=pad+Wp*(r.x-x0)/(x1-x0), YY=Y(r.y,ymax); g.globalAlpha=0.85; DG.lab(g,r.label,XX+4,YY-4*f,pad+2,W-right-2); g.globalAlpha=1; }
+    for(const r of (o.hl||[])){ g.globalAlpha=0.85; DG.lab(g,r.label,pad+4,Y(r.y,ymax)-4*f,pad+2,W-right-2); g.globalAlpha=1; }
+    if(o.guess&&gs&&gs.lesson===lesson){ const XX=pad+Wp*(gs.v-x0)/(x1-x0); g.fillStyle='#ff6f59'; DG.lab(g,`your guess: ${DG.fmt(+gs.v.toPrecision(3))}`,XX+4,H-pb-6*f,pad+2,W-right-2); g.fillStyle=DG.ink(); }
+    else if(o.guess){ g.globalAlpha=0.7; DG.lab(g,o.guess,pad+6,top+12*f,pad+2,W-right-2); g.globalAlpha=1; }
+    if(!show&&!gh.length){ g.globalAlpha=0.7; g.fillText('Run the model to fill this chart',pad+10,H/2+(o.guess?10*f:0)); g.globalAlpha=1; }
+    /* curve names at the right ends (inside the right margin), nudged apart so they do not overprint;
+       kept runs are named by what differs, written inside the plot next to their total curve */
+    const lx=show?Math.min(X(data[data.length-1].t)+4,W-right+4):0;
+    if(show) for(const k of keys){ const l=data[data.length-1]; if(Number.isFinite(l[k.key])) ends.push({y:Y(l[k.key],sc(k.key)),c:k.color,n:kname(k)}); }
+    ends.sort((a,b)=>a.y-b.y); const sp=11*f; for(let i=1;i<ends.length;i++) if(ends[i].y-ends[i-1].y<sp) ends[i].y=ends[i-1].y+sp;
+    const over=ends.length?Math.max(0,ends[ends.length-1].y-(H-pb)):0;
+    g.textBaseline='middle'; for(const e of ends){ g.fillStyle=e.c; if(lx<W-right) DG.lab(g,e.n,lx,e.y-over,pad,W-2); else g.fillText(e.n,lx,e.y-over); } g.textBaseline='alphabetic';
+    gh.forEach((gd,i)=>{ const k0=keys[0].key, l=gd.filter(d=>Number.isFinite(d[k0])&&use(d,keys[0])).pop(); if(!l) return; const yy=Math.max(top+10*f,Math.min(H-pb-4,Y(l[k0],sc(k0))-5*f+i*12*f));
+      g.fillStyle=i?'#7d8c90':'#8a9a9e'; DG.lab(g,DG.tag(DG.ghosts[i],i),Math.min(X(l.t),W-right),yy,pad+2,W-right-2,'right'); });
+    g.fillStyle=DG.ink();
+    /* hover: a crosshair with the values at that time (and the previous run's), interpolated */
+    if(hov&&(show||gh.length)){ const tv=(x0+(hx-pad)/Wp*(x1-x0))/o.xs;
+      const at=(d,k)=>{ let j=d.findIndex(p=>p.t>=tv); if(j<0) return NaN; if(j===0) return d[0].t-tv<1e-9?d[0][k]:NaN; const a=d[j-1], b=d[j], w=(tv-a.t)/(b.t-a.t||1); return a[k]+(b[k]-a[k])*w; };
+      const rel=(d,k)=>{ const v=at(d,k); if(abs) return v; const base=o.norm==='each'?d.find(p=>Number.isFinite(p[k]))?.[k]:d.find(p=>Number.isFinite(p[keys[0].key]))?.[keys[0].key]; return base?v/base:NaN; };
+      g.save(); g.strokeStyle=DG.ink(); g.globalAlpha=0.6; g.beginPath(); g.moveTo(hx,top); g.lineTo(hx,H-pb); g.stroke(); g.restore();
+      const tt=DG.fmt(+(tv*o.xs).toPrecision(3)), parts=[o.xlab==='days'?`t = ${tt} days`:`${o.xlab} = ${tt}`];
+      for(const k of keys){ const v=rel(data,k.key); if(Number.isFinite(v)) parts.push(`${kname(k)} ${+v.toPrecision(3)}`); }
+      if(gh[0]){ const v=rel(gh[0],keys[0].key); if(Number.isFinite(v)) parts.push(`prev ${+v.toPrecision(3)}`); }
+      /* the readout replaces the title line above the plot; it is shortened to fit */
+      let txt=parts.join('  ')+(abs?'':o.norm==='each'?'  (÷ start)':'  (÷ start total)');
+      g.font=`${DG.fs()}px IBM Plex Mono, monospace`; if(g.measureText(txt).width>W-8) txt=parts.join('  ');
+      while(txt.length>8&&g.measureText(txt).width>W-8) txt=txt.slice(0,-2);
+      g.fillStyle=DG.ink(); g.fillText(txt,Math.max(2,Math.min(pad,W-4-g.measureText(txt).width)),11*f); }
+  }
+};
+
+/* settings that tag a previous run on the charts */
+function dgSettings(){ const f=v=>Number.isFinite(v)?String(v):'∞'; return [['Re',fmtRe(prm.re)],['Ro',f(prm.ro)],['Fr',f(prm.fr)],['grid',N+'³']]; }
+function diag(){
+  if(!specE) return; const Lx=L_(), tg=Lx.kind===0&&Math.abs(prm.re-1600)<1, strat=nbv()>0, tc=uiClock(), tm=Math.max(Lx.kind===0?20:30,tc);
+  DG.spec('spec',[{E:specE,color:'#ff6f59',name:'E'}],{kmax:N/2,guides:[[-5/3,'−5/3'],[-3,'−3']],shade:N/3,k0:2,xlab:'k (cycles per box)'});
+  DG.lines('ener',dgSeries,strat?[{key:'E',color:'#ff6f59',label:'total'},{key:'ek',color:DG.ink(),label:'KE'},{key:'ep',color:'#5aa9e6',dash:[5,3],label:'PE'}]:[{key:'E',color:'#ff6f59',label:'E'}],{xs:1,xlab:'t U/L',norm:'common',xr:[0,tm]});
+  DG.lines('diss',dgSeries,[{key:'eps',color:'#ff6f59',label:'total',brk:true},{key:'visc',color:DG.ink(),width:1.5,label:'viscous'}],
+    {xs:1,xlab:'t U/L',norm:'abs',yfloor:tg?0.014*1.15:0,xr:[0,tm],refs:tg?[{x:9,y:0.0127,label:'DNS peak ≈ 0.0127'}]:[],guess:Lx.guess?'Click here to mark your guess':null,title:'−dE/dt, units of U³/L'});
+  DG.lines('aniso',dgSeries,[{key:'an',color:'#ff6f59',label:'ratio'}].concat(strat?[{key:'pes',color:DG.ink(),width:1.5,label:'PE share'}]:[]),
+    {xs:1,xlab:'t U/L',norm:'abs',yfloor:1.1,xr:[0,Math.max(Lx.kind===0?10:30,tc)],hl:[{y:0.5,label:'isotropic 0.5'}],ghost:false});
+  $('speclegend').innerHTML='Coral: E(k) now, in arbitrary units. Dashed guides: k<sup>−5/3</sup> (3D inertial range) and k<sup>−3</sup> (2D enstrophy range). Shaded: wavenumbers removed by dealiasing.';
+  $('enerlegend').textContent=(strat?'total (coral): kinetic plus potential energy. KE (solid, text color) and PE (blue dashed): its two parts. ':'E (coral): kinetic energy. ')+'1 = the largest total so far; hover for values relative to the start.'+DG.ghostNote(strat?'total':'E');
+  $('disslegend').textContent='total (coral): −dE/dt, the rate at which kinetic plus potential energy is lost. viscous (text color): the part removed by resolved viscosity and diffusion; the gap is what the grid-scale filter removes, so it shows how far Re outruns the grid. In the forced Kolmogorov case −dE/dt also includes the forcing, so read the viscous line there.'+(Lx.guess?' Click the chart to mark your guess of the peak time; click again to move it.':'')+DG.ghostNote('total');
+  $('anisolegend').textContent='Energy-weighted ratio of vertical to horizontal wavenumbers, over time. Isotropic turbulence sits at 0.5; tall columns push it toward 0; thin horizontal layers push it far above.'+(strat?' PE share (text color): the potential-energy fraction of the total energy, read on the same axis (0 to 1).':'');
+}
+
+/* ---------- camera ---------- */
+/* one pointer rotates, two pointers pinch to zoom; the wheel zooms only after a click on the view (or with Ctrl/Cmd),
+   so scrolling past an embedded page is not trapped */
+let yaw=0.6, pitch=0.45, dist=4.2, drag=null, engaged=false, span0=0;
+const pts=new Map();
+const zoomTo=d=>{ dist=Math.max(2.4,Math.min(8,d)); };
+const spanNow=()=>{ const [a,b]=[...pts.values()]; return Math.hypot(a.x-b.x,a.y-b.y); };
+canvas.addEventListener('pointerdown',e=>{ canvas.setPointerCapture(e.pointerId); engaged=true; pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  drag=pts.size===1?{x:e.clientX,y:e.clientY}:null; span0=pts.size===2?spanNow():0; canvas.style.cursor='grabbing'; });
+canvas.addEventListener('pointermove',e=>{ if(!pts.has(e.pointerId)) return; pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pts.size===2){ const sp=spanNow(); if(span0>0&&sp>0) zoomTo(dist*span0/sp); span0=sp; return; }
+  if(!drag) return;
+  yaw-=(e.clientX-drag.x)*0.008; pitch=Math.max(-1.4,Math.min(1.4,pitch+(e.clientY-drag.y)*0.008)); drag={x:e.clientX,y:e.clientY}; });
+const endDrag=e=>{ pts.delete(e.pointerId);
+  if(pts.size===1){ const q=[...pts.values()][0]; drag={x:q.x,y:q.y}; } else drag=null;
+  span0=pts.size===2?spanNow():0; if(!pts.size) canvas.style.cursor='grab'; };
+canvas.addEventListener('pointerup',endDrag); canvas.addEventListener('pointercancel',endDrag);
+canvas.addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse'&&!pts.size) engaged=false; });
+document.addEventListener('pointerdown',e=>{ if(e.target!==canvas) engaged=false; });
+canvas.addEventListener('wheel',e=>{ if(!engaged&&!e.ctrlKey&&!e.metaKey) return; e.preventDefault(); zoomTo(dist*Math.exp(e.deltaY*0.001)); },{passive:false});
+function rotMat(){ const cy=Math.cos(yaw), sy=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch);
+  /* R = Ry(yaw) * Rx(-pitch), column-major for GLSL */
+  return new Float32Array([cy,0,-sy, sy*sp,cp,cy*sp, sy*cp,-sp,cy*cp]); }
+function render(){
+  const pr=PR.vol; use(pr,null); tx(pr,'uV',0,T.VIS);
+  gl.uniformMatrix3fv(pr.u('uRot'),false,rotMat()); gl.uniform1f(pr.u('uDist'),dist);
+  const sc=prm.disp===0?stats[0]:(prm.disp===1||prm.disp===4)?stats[1]:prm.disp===3?stats[3]:stats[2];
+  gl.uniform1f(pr.u('uScale'),Math.max(sc,1e-6));
+  gl.uniform1f(pr.u('uThr'),prm.thr); gl.uniform1f(pr.u('uAsp'),canvas.width/canvas.height); gl.uniform1i(pr.u('uMode'),prm.disp); tri(); }
+
+/* ---------- UI ---------- */
+const reFromS=s=>Math.round(10**(s/1000*4))||1, sFromRe=r=>1000*Math.log10(r)/4;
+const nFromS=s=>s>=1000?Infinity:+(10**(-1.5+3*s/1000)).toPrecision(2), sFromN=v=>Number.isFinite(v)?1000*(Math.log10(v)+1.5)/3:1000;
+const fmtN=v=>Number.isFinite(v)?String(v):'∞ (off)';
+function setRo(v){ if(v!==prm.ro){ lastE=null; specStale=true; nab=0; } prm.ro=v; $('s_ro').value=sFromN(v); $('v_ro').textContent=fmtN(v); retune(); readouts(); }
+function setFr(v){ if(v!==prm.fr){ lastE=null; specStale=true; nab=0; } prm.fr=v; $('s_fr').value=sFromN(v); $('v_fr').textContent=fmtN(v); retune(); readouts(); }
+$('s_ro').addEventListener('input',e=>setRo(nFromS(+e.target.value)));
+$('s_fr').addEventListener('input',e=>setFr(nFromS(+e.target.value)));
+const chipVals=v=>v.map(x=>x===0?Infinity:x);
+$('rochips').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; setRo(+b.dataset.v||Infinity); reset(); });
+$('frchips').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; setFr(+b.dataset.v||Infinity); reset(); });
+const fmtRe=r=>r>=1000?Math.round(r).toLocaleString('en-US'):String(+r.toPrecision(3));
+function setRe(r){ prm.re=r; $('s_re').value=sFromRe(r); $('v_re').textContent=fmtRe(r); readouts(); }
+$('s_re').addEventListener('input',e=>{ setRe(reFromS(+e.target.value)); });
+$('s_thr').addEventListener('input',e=>{ prm.thr=+e.target.value; $('v_thr').textContent=(prm.thr*100).toFixed(0)+'% of max'; });
+$('s_steps').addEventListener('input',e=>{ prm.steps=+e.target.value; $('v_steps').textContent=prm.steps; });
+$('spin').addEventListener('change',e=>prm.spin=e.target.checked);
+$('disp').addEventListener('change',e=>prm.disp=+e.target.value);
+$('grid').addEventListener('change',e=>{ bench.done=true; N=+e.target.value; alloc(); reset(); });
+$('chips').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; setRe(+b.dataset.re); reset(); });
+function syncUI(){ setRe(prm.re); $('s_thr').value=prm.thr; $('v_thr').textContent=(prm.thr*100).toFixed(0)+'% of max';
+  $('s_steps').value=prm.steps; $('v_steps').textContent=prm.steps; $('disp').value=prm.disp; $('grid').value=N; $('spin').checked=prm.spin;
+  const L=L_(); $('redef').textContent=`Re = U L / ν, with ${L.Ldef}. Moving the slider changes ν. The clock and every time on this page count eddy turnover times L/U.`;
+  $('chips').innerHTML=L.chips.map(r=>`<button data-re="${r}">Re ${fmtRe(r)}</button>`).join('');
+  setRo(prm.ro); setFr(prm.fr);
+  const opts=[0.05,0.1,0.3,1,0];
+  $('rochips').innerHTML=opts.map(v=>`<button data-v="${v}">Ro ${v||'∞'}</button>`).join('');
+  $('frchips').innerHTML=opts.map(v=>`<button data-v="${v}">Fr ${v||'∞'}</button>`).join(''); }
+function loadLesson(i){
+  lesson=(i+LESSONS.length)%LESSONS.length; const L=L_(); prm.re=L.re; prm.ro=L.ro??Infinity; prm.fr=L.fr??Infinity; prm.disp=L.disp??0; prm.steps=L.steps??2;
+  $('preset').value=lesson; $('lnum').textContent=`Experiment ${lesson+1} of ${LESSONS.length}`;
+  $('ltitle').textContent=L.t; uiCard(L);
+  syncUI(); reset(); uiStart(L);
+}
+$('preset').innerHTML=LESSONS.map((L,i)=>`<option value="${i}">${i+1}. ${L.t}</option>`).join('');
+$('preset').addEventListener('change',e=>loadLesson(+e.target.value));
+$('prev').addEventListener('click',()=>loadLesson(lesson-1));
+$('next').addEventListener('click',()=>loadLesson(lesson+1));
+const pauseBtn=$('b_pause');
+function setPause(v){ paused=v; pauseBtn.textContent=v?'Run':'Pause'; uiPaused(v); }
+pauseBtn.addEventListener('click',()=>setPause(!paused));
+$('b_reset').addEventListener('click',()=>reset());
+
+function readouts(){
+  /* everything shown in turnover units: lengths in L, times in L/U, ν in U L (= 1/Re), f and N in U/L */
+  const lr=Lref(), n=1/prm.re, sl=dgSeries.filter(s=>!s.first), eps=sl.length?Math.max(sl[sl.length-1].eps,1e-9):null;
+  const eta=eps?Math.pow(n*n*n/eps,0.25):null, kmax=N/3, fU=fcor()*lr, nU=nbv()*lr;
+  const rows=[
+    ['Reynolds number', fmtRe(prm.re)],
+    ['Viscosity ν', `${+n.toPrecision(3)} (units of U L)`],
+    ['Grid', `${N}³ = ${(N*N*N).toLocaleString('en-US')} points`],
+    ['Largest resolved wavenumber k_max', `${(kmax).toFixed(0)} (2/3 rule)`],
+    ['Rossby number Ro', fmtN(prm.ro)+(fU>0?`  (f = ${fU.toPrecision(3)} U/L, inertial period ${(2*Math.PI/fU).toPrecision(2)} L/U)`:'')],
+    ['Froude number Fr', fmtN(prm.fr)+(nU>0?`  (N = ${nU.toPrecision(3)} U/L, buoyancy period ${(2*Math.PI/nU).toPrecision(2)} L/U)`:'')],
+    ...(nbv()>0?[['Buoyancy Reynolds number Re·Fr²', (prm.re*prm.fr*prm.fr).toPrecision(3)+(prm.re*prm.fr*prm.fr<1?' (layers stay smooth)':' (layers can become turbulent)')]]:[]),
+    ...(fcor()>0&&nbv()>0?[['Vortex aspect ratio f/N', (fcor()/nbv()).toPrecision(2)]]:[]),
+    ['Kinetic energy now', energy.toPrecision(3)],
+    ...(nbv()>0?[['Potential energy now', potE.toPrecision(3)]]:[]),
+    ['Total energy relative to the start', E0>0?((energy+potE)/E0).toFixed(3):'n/a'],
+    ['Anisotropy ⟨kz²⟩/⟨kh²⟩', aniso.toPrecision(2)+' (isotropic 0.5)'],
+    ['Kolmogorov scale η = (ν³/ε)^¼', eta?eta.toPrecision(2)+' L':'n/a'],
+    ['Resolution k_max·η', eta?`${(kmax*eta*lr).toFixed(2)}${kmax*eta*lr<1?' (grid coarser than η: filter acts as a subgrid model)':' (resolved)'}`:'n/a'],
+    ['Time step (adaptive)', (dt/lr).toPrecision(2)+' L/U'],
+  ];
+  $('ro').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+}
+let hudLast='';
+function hud(fps){ const ex=(fcor()>0?`  ·  Ro = <b>${prm.ro}</b>`:'')+(nbv()>0?`  ·  Fr = <b>${prm.fr}</b>`:''); const h=`Re = <b>${fmtRe(prm.re)}</b>${ex}  ·  t = <b>${uiClock().toFixed(2)}</b> L/U<br>${N}³  ·  ${fps} fps${paused?'  ·  paused':''}`; if(h!==hudLast){ $('hud').innerHTML=h; hudLast=h; } }
+/* colorbar for the current display: the capture module draws it on screen and into saved pictures and videos */
+/* vorticity (1/time) and buoyancy (length/time²) are stored in box units; times Lref gives U/L and U²/L */
+function cbarSpec(){ const d=prm.disp, lr=Lref(), n=v=>String(+Math.max(v,1e-6).toPrecision(2));
+  if(d===1||d===4){ const a=n(0.5*stats[1]*lr), w=fcor()>0?['anticyclonic','cyclonic']:['clockwise','counterclockwise'];
+    return {map:'div',name:'Vertical vorticity'+(fcor()>0?'':' (seen from above)')+', in units of U/L',lo:`−${a}`,mid:'0',hi:`+${a}`,neg:w[0],pos:w[1]}; }
+  if(d===3){ const a=n(0.6*stats[3]*lr); return {map:'div',name:'Buoyancy, in units of U²/L',lo:`−${a}`,mid:'0',hi:`+${a}`,neg:'dense',pos:'light'}; }
+  if(d===2||d===5) return {map:'inferno',name:'Speed, in units of U',lo:'0',hi:n(stats[2])};
+  /* vortex tubes: drawn from the threshold (left end) to the largest |ω| (right end); weaker vorticity is transparent */
+  if(d===0) return {map:'inferno',name:'Vorticity magnitude |ω|, in units of U/L',lo:n(prm.thr*stats[0]*lr),hi:n(stats[0]*lr),neg:'threshold',pos:'largest'};
+  return null; }
+/* settings an address can carry: ns3d.html#lesson=5&re=1600&ro=0.1 (ro or fr = inf switches it off) */
+const numInf=v=>/^(inf|∞|infinity)$/i.test(String(v).trim())?Infinity:+v;
+const hashParams={ re:v=>{ const r=+v; if(!(r>=1&&r<=1e5)) return false; setRe(r); reset(); },
+  ro:v=>{ const x=numInf(v); if(!(x>0)) return false; setRo(x); reset(); }, fr:v=>{ const x=numInf(v); if(!(x>0)) return false; setFr(x); reset(); } };
+uiTypeIn($('v_re'),'Reynolds number',v=>+v,r=>{ if(!(r>=1&&r<=1e5)){ flash('Type a Reynolds number between 1 and 100,000.'); return; } setRe(r); reset(); flash(`Re = ${fmtRe(r)}; the run starts over.`); },()=>String(prm.re));
+for(const [id,nm,set] of [['v_ro','Rossby number',v=>setRo(v)],['v_fr','Froude number',v=>setFr(v)]])
+  uiTypeIn($(id),nm+' (inf for off)',numInf,x=>{ if(!(x>0)){ flash('Type a positive number, or inf to switch it off.'); return; } set(x); reset(); flash(`${nm} ${Number.isFinite(x)?x:'∞'}; the run starts over.`); },()=>String(prm[id==='v_ro'?'ro':'fr']));
+let msgT=0; function flash(m){ const e=$('msg'); e.textContent=m; e.style.display='block'; clearTimeout(msgT); msgT=setTimeout(()=>e.style.display='none',5000); }
+function reset(){ uiFold(); DG.reset(); initState(); readouts(); }
+
+/* ---------- loop ---------- */
+let lastKey='';
+function resize(){ const [w,h]=uiFit(0);
+  const key=w+'x'+h; if(key===lastKey) return; lastKey=key; canvas.style.width=w+'px'; canvas.style.height=h+'px';
+  const d=Math.min(devicePixelRatio||1,1.25); canvas.width=Math.round(w*d); canvas.height=Math.round(h*d); }
+let tPrev=performance.now(), fps=0, acc=0, cnt=0, bench={n:0,ms:0,done:false};
+function frame(now){
+  if(lost) return;
+  resize();
+  const ts=performance.now();
+  if(!paused){ for(let k=0;k<prm.steps;k++) step(); }
+  if(prm.spin&&!pts.size) yaw+=0.002;
+  render(); CAP.after();
+  if(++frames%8===0){ retune(); if(!stats.every(Number.isFinite)||stats[2]>50){ flash('Went unstable; reset. Try a lower Re or a finer grid.'); reset(); } readouts(); }
+  if(frames%(N>=128?90:N>=64?24:12)===0&&(!paused||specStale)) spectrum(false);
+  if(!bench.done && !paused){ bench.n++; if(bench.n>10) bench.ms+=now-tPrev;
+    if(bench.n===50){ bench.done=true; const avg=bench.ms/40; if(avg>80&&N>32){ N=N/2; $('grid').value=N; alloc(); reset(); DG.ghosts=[]; flash(`Switched to ${N}³ so it runs smoothly on this device. Choose a larger grid under View if you like.`); } } }
+  acc+=now-tPrev; tPrev=now; cnt++; if(acc>500){ fps=Math.round(1000*cnt/acc); acc=0; cnt=0; }
+  hud(fps);
+  requestAnimationFrame(frame);
+}
+/* ---------- snapshot and video capture ---------- */
+const CAP=(()=>{
+  let want=false, rec=null, chunks=[], rc=null, rctx=null, rscale=1, t0=0;
+  const bImg=document.getElementById('b_snap'), bVid=document.getElementById('b_rec');
+  const pageName=()=>document.querySelector('h1').textContent.trim();
+  const expName=()=>{ const e=document.getElementById('ltitle'); return e?e.textContent.trim():''; };
+  const info=()=>{ const h=document.getElementById('hud'); if(!h) return '';
+    return h.innerText.split(/\s*(?:\n|·)\s*/).map(x=>x.trim()).filter(x=>x&&!/fps|step\/s|ms\/step|^paused$|^running$/i.test(x)).join('   ·   '); };
+  /* colorbar: the page's cbarSpec() returns null (no scale, e.g. dye) or
+     {map:'div'|'viridis'|'inferno', name, lo, mid, hi, neg, pos}: labels for the ends and middle, and sign words */
+  const MAPS={
+    div(t){ t=Math.max(-1,Math.min(1,t)); const a=Math.abs(t), mid=[0.96,0.96,0.95], lo=t<0?[0.36,0.62,0.80]:[0.93,0.50,0.40], hi=t<0?[0.05,0.20,0.42]:[0.45,0.03,0.12];
+      return a<0.5?mid.map((m,i)=>m+(lo[i]-m)*a*2):lo.map((m,i)=>m+(hi[i]-m)*(a-0.5)*2); },
+    viridis(t){ const c=[[0.2777,0.0054,0.3341],[0.1051,1.4046,1.3846],[-0.3309,0.2148,0.0951],[-4.6342,-5.7991,-19.3324],[6.2283,14.1799,56.6906],[4.7764,-13.7451,-65.3530],[-5.4355,4.6459,26.3124]];
+      return [0,1,2].map(i=>c.reduceRight((a,k)=>a*t+k[i],0)); },
+    inferno(t){ const c=[[0.0002,0.0016,-0.0194],[0.1065,0.5640,3.9327],[11.6025,-3.9728,-15.9424],[-41.7039,17.4364,44.3541],[77.1629,-33.4023,-81.8073],[-71.3194,32.6261,73.2095],[25.1311,-12.2427,-23.0703]];
+      return [0,1,2].map(i=>c.reduceRight((a,k)=>a*t+k[i],0)); } };
+  const ramps={};
+  function ramp(map){ if(ramps[map]) return ramps[map]; const c=document.createElement('canvas'); c.width=256; c.height=1; const g=c.getContext('2d'), im=g.createImageData(256,1);
+    for(let i=0;i<256;i++){ const x=i/255, rgb=MAPS[map](map==='div'?2*x-1:x); for(let k=0;k<3;k++) im.data[4*i+k]=Math.round(255*Math.max(0,Math.min(1,rgb[k]))); im.data[4*i+3]=255; }
+    g.putImageData(im,0,0); return ramps[map]=c; }
+  const spec=()=>{ try{ return typeof cbarSpec==='function'?cbarSpec():null; }catch(e){ return null; } };
+  const view=document.getElementById('view'), cb=document.createElement('div');
+  cb.className='cbar'; cb.hidden=true; cb.setAttribute('role','img');
+  cb.innerHTML='<div class="cb-name"></div><canvas width="256" height="1"></canvas><div class="cb-t"><span></span><span></span><span></span></div><div class="cb-w"><span></span><span></span></div>';
+  /* the colorbar sits in the footer row under the field */
+  const foot=document.querySelector('.vfoot')||view; if(foot) foot.append(cb);
+  let cbKey='', cbN=0;
+  function cbUpdate(){ const s=spec(), k=s?JSON.stringify(s):''; if(k===cbKey) return; cbKey=k; cb.hidden=!s; if(!s) return;
+    cb.querySelector('.cb-name').textContent=s.name; cb.querySelector('canvas').getContext('2d').drawImage(ramp(s.map),0,0);
+    const t=cb.querySelectorAll('.cb-t span'), w=cb.querySelectorAll('.cb-w span');
+    t[0].textContent=s.lo; t[1].textContent=s.mid||''; t[2].textContent=s.hi; w[0].textContent=s.neg||''; w[1].textContent=s.pos||'';
+    cb.querySelector('.cb-w').hidden=!(s.neg||s.pos);
+    cb.setAttribute('aria-label',`Color scale for ${s.name}: from ${s.lo}${s.neg?' ('+s.neg+')':''} to ${s.hi}${s.pos?' ('+s.pos+')':''}`); }
+  /* fit text into a width, ending with an ellipsis when it is too long */
+  function fit(ctx,txt,w){ if(ctx.measureText(txt).width<=w) return txt; let n=txt.length; while(n>1&&ctx.measureText(txt.slice(0,n)+'…').width>w) n--; return txt.slice(0,n)+'…'; }
+  /* the caption strip: one row of title and status, plus the colorbar on the right, or on its own row when the picture is narrow */
+  const narrow=(W,s)=>W<640*s;
+  const scl=()=>{ try{ return typeof scaleSpec==='function'?scaleSpec():null; }catch(e){ return null; } };
+  const strip=(s,W)=>Math.round(((typeof cbarSpec!=='function'?56:narrow(W,s)?110:66)+(scl()?18:0))*s);
+  /* scale bar in the caption strip, for a picture dw pixels wide */
+  function drawScale(ctx,sp,x,y,dw,s){ const f=n=>Math.round(n*s), L=uiNice(sp.w*0.2), w=L/sp.w*dw;
+    ctx.strokeStyle='#c3d5d9'; ctx.lineWidth=Math.max(1,f(2)); ctx.beginPath(); ctx.moveTo(x,y-f(7)); ctx.lineTo(x,y); ctx.lineTo(x+w,y); ctx.lineTo(x+w,y-f(7)); ctx.stroke();
+    ctx.fillStyle='#c3d5d9'; ctx.font=`${f(12)}px "IBM Plex Mono", monospace`; ctx.textAlign='left'; ctx.fillText(`${+L.toPrecision(3)} ${sp.unit}`,x+w+f(8),y); }
+  function drawBar(ctx,sp,x,y,w,s){
+    const f=n=>Math.round(n*s);
+    ctx.textBaseline='alphabetic'; ctx.fillStyle='#e8f1f2'; ctx.font=`600 ${f(12)}px "IBM Plex Sans", system-ui, sans-serif`;
+    ctx.textAlign='left'; ctx.fillText(fit(ctx,sp.name,w),x,y+f(12));
+    ctx.imageSmoothingEnabled=true; ctx.drawImage(ramp(sp.map),x,y+f(17),w,f(9));
+    ctx.fillStyle='#c3d5d9'; ctx.font=`${f(11)}px "IBM Plex Mono", monospace`;
+    ctx.textAlign='left'; ctx.fillText(sp.lo,x,y+f(38)); ctx.textAlign='right'; ctx.fillText(sp.hi,x+w,y+f(38));
+    if(sp.mid){ ctx.textAlign='center'; ctx.fillText(sp.mid,x+w/2,y+f(38)); }
+    if(sp.neg||sp.pos){ ctx.fillStyle='#93aab0'; ctx.font=`${f(10)}px "IBM Plex Mono", monospace`;
+      ctx.textAlign='left'; ctx.fillText(sp.neg||'',x,y+f(51)); ctx.textAlign='right'; ctx.fillText(sp.pos||'',x+w,y+f(51)); }
+    ctx.textAlign='left'; }
+  function compose(ctx,W,Ht,s){
+    const ih=Ht-strip(s,W), sp=spec(), f=n=>Math.round(n*s);
+    ctx.fillStyle='#04141a'; ctx.fillRect(0,0,W,Ht);
+    /* letterbox: keep the canvas aspect even if the grid or window changed during a recording */
+    const ca=canvas.width/canvas.height; let dw=W, dh=ih; if(ca>W/ih) dh=Math.round(W/ca); else dw=Math.round(ih*ca);
+    ctx.drawImage(canvas,(W-dw)>>1,(ih-dh)>>1,dw,dh);
+    ctx.fillStyle='#0c2830'; ctx.fillRect(0,ih,W,Ht-ih);
+    ctx.fillStyle='#ff6f59'; ctx.fillRect(0,ih,W,Math.max(2,f(2)));
+    const nar=narrow(W,s), bw=sp?(nar?W-f(28):Math.min(f(300),Math.round(W*0.38))):0, tw=W-f(28)-(sp&&!nar?bw+f(24):0);
+    ctx.fillStyle='#e8f1f2'; ctx.font=`600 ${f(15)}px "IBM Plex Sans", system-ui, sans-serif`;
+    ctx.fillText(fit(ctx,pageName()+(expName()?':  '+expName():''),tw),f(14),ih+f(24));
+    ctx.fillStyle='#93aab0'; ctx.font=`${f(12)}px "IBM Plex Mono", monospace`;
+    ctx.fillText(fit(ctx,info(),tw),f(14),ih+f(44));
+    const ss=scl(), so=ss?f(18):0; if(ss) drawScale(ctx,ss,f(14),ih+f(62),dw,s);
+    if(sp) drawBar(ctx,sp,nar?f(14):W-f(14)-bw,nar?ih+f(54)+so:ih+f(8),bw,s);
+  }
+  function fname(ext){ const d=new Date(), p=n=>String(n).padStart(2,'0');
+    const base=(pageName()+' '+expName()).replace(/[^A-Za-z0-9 _-]+/g,' ').trim().replace(/\s+/g,'-').slice(0,70);
+    return `${base}-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.${ext}`; }
+  /* inside Claude the page saves through the downloads capability; elsewhere a plain link works */
+  let DL=null; try{ if(window.claude&&typeof claude.use==='function') claude.use('downloads').then(d=>{ DL=d; }).catch(()=>{}); }catch(e){}
+  function download(url,name,blob){
+    if(DL&&blob){ DL.save({filename:name,data:blob}).catch(e=>{ if(e&&e.code==='rate_limited') flash('A save prompt is already open.'); }); return; }
+    try{ const a=document.createElement('a'); a.href=url; a.download=name; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove(); }catch(e){} }
+  /* a native modal dialog: it traps focus, closes on Escape, and hands focus back to the button that opened it.
+     One at a time: a video that stops itself (the 2-minute limit) while a snapshot dialog is open replaces that dialog. */
+  let dlgN=0;
+  function modal(media,name,url,kind,blob,w,h){
+    const opener=kind==='video'?bVid:bImg;
+    for(const d of document.querySelectorAll('dialog.capdlg[open]')) d.close();
+    const hid='capT'+(++dlgN);
+    const dlg=document.createElement('dialog'); dlg.className='capdlg'; dlg.setAttribute('data-cap-modal',''); dlg.setAttribute('aria-labelledby',hid);
+    const box=document.createElement('div'); box.className='in';
+    const hd=document.createElement('h2'); hd.id=hid; hd.textContent=kind==='video'?'Video recorded':'Snapshot saved';
+    /* the frame keeps the picture's shape before it decodes, so the dialog does not jump */
+    media.width=w; media.height=h; media.style.aspectRatio=w+' / '+h;
+    /* size the dialog to the picture as it will be shown, with room for the text */
+    const shown=Math.min(w,innerWidth*0.94-30,w*innerHeight*(innerHeight<=500?0.45:0.62)/h); box.style.width=Math.round(Math.max(shown+28,Math.min(460,innerWidth*0.94-2)))+'px';
+    const n=document.createElement('div'); n.className='fn'; n.textContent=name;
+    const note=document.createElement('p');
+    note.textContent='The file should download automatically (inside Claude you may be asked to confirm). If nothing arrives, use Download again, or right-click the '+(kind==='video'?'video':'image')+' and choose Save As.';
+    const row=document.createElement('div'); row.className='row2';
+    const dl=document.createElement('button'); dl.className='pri'; dl.textContent='Download again'; dl.onclick=()=>download(url,name,blob);
+    const cl=document.createElement('button'); cl.textContent='Close'; cl.onclick=()=>dlg.close();
+    /* free the blob once the dialog is gone; Download again only works while it is open */
+    dlg.addEventListener('close',()=>{ if(media.pause) media.pause(); dlg.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+      if(opener&&!document.querySelector('dialog.capdlg[open]')) opener.focus(); });
+    dlg.addEventListener('click',e=>{ if(e.target===dlg) dlg.close(); });
+    row.append(dl,cl); box.append(hd,media,n,note,row); dlg.append(box); document.body.append(dlg);
+    if(dlg.showModal) dlg.showModal(); else { dlg.setAttribute('open',''); dlg.setAttribute('aria-modal','true'); }
+    cl.focus();
+  }
+  function snapNow(){
+    const s=Math.max(1,canvas.width/900), c=document.createElement('canvas');
+    c.width=canvas.width; c.height=canvas.height+strip(s,c.width);
+    compose(c.getContext('2d'),c.width,c.height,s);
+    c.toBlob(b=>{ if(!b) return; const url=URL.createObjectURL(b), name=fname('png');
+      const img=new Image(); img.src=url; img.alt='Snapshot of the simulation'; modal(img,name,url,'image',b,c.width,c.height); download(url,name,b); },'image/png');
+  }
+  function start(){
+    if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){ flash('This browser cannot record video; try Chrome, Edge, Firefox or Safari 14.1 or later.'); return; }
+    const W=Math.min(canvas.width,1280)&~1; rscale=Math.max(1,W/900);
+    const ih=Math.round(canvas.height*W/canvas.width); const Ht=(ih+strip(rscale,W)+1)&~1;
+    rc=document.createElement('canvas'); rc.width=W; rc.height=Ht; rctx=rc.getContext('2d'); compose(rctx,W,Ht,rscale);
+    const types=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+    const type=types.find(t=>{ try{ return MediaRecorder.isTypeSupported(t); }catch(e){ return false; } })||'';
+    let r; try{ r=new MediaRecorder(rc.captureStream(30), type?{mimeType:type,videoBitsPerSecond:8e6}:{videoBitsPerSecond:8e6}); }
+    catch(e){ flash('Could not start recording in this browser.'); rc=null; rctx=null; return; }
+    chunks=[]; r.ondataavailable=e=>{ if(e.data&&e.data.size) chunks.push(e.data); };
+    r.onstop=()=>{ const mt=(r.mimeType||type||'video/webm').split(';')[0], ext=mt.includes('mp4')?'mp4':'webm';
+      const blob=new Blob(chunks,{type:mt}); chunks=[];
+      if(!blob.size){ rec=null; rctx=null; rc=null; bVid.textContent='Record video'; bVid.classList.remove('rec'); flash('Recording was too short.'); return; }
+      const url=URL.createObjectURL(blob), name=fname(ext);
+      const v=document.createElement('video'); v.src=url; v.controls=true; v.loop=true; v.muted=true; v.playsInline=true; v.autoplay=true;
+      modal(v,name,url,'video',blob,W,Ht); download(url,name,blob);
+      rec=null; rctx=null; rc=null; bVid.textContent='Record video'; bVid.classList.remove('rec'); };
+    r.start(1000); rec=r; t0=performance.now(); bVid.classList.add('rec');
+  }
+  function stop(){ if(rec&&rec.state!=='inactive') rec.stop(); }
+  if(bImg) bImg.addEventListener('click',()=>{ want=true; });
+  /* ignore a stop within 0.8 s of the start (a double click would make an empty video) */
+  if(bVid) bVid.addEventListener('click',()=>{ if(!rec) start(); else if(performance.now()-t0>800) stop(); });
+  return { stop, after(){
+    if(cbN++%10===0) cbUpdate();
+    if(typeof uiTick==='function') uiTick();
+    if(want){ want=false; snapNow(); }
+    if(rec&&rctx){ compose(rctx,rc.width,rc.height,rscale);
+      const s=Math.round((performance.now()-t0)/1000); bVid.textContent=`Stop (${Math.floor(s/60)}:${String(s%60).padStart(2,'0')})`;
+      if(s>=120) stop(); }
+  } };
+})();
+
+
+
+
+
+
+
+
+/* ---------- shared page UI: keyboard, accessibility, deep links, no-WebGL fallback ---------- */
+/* lesson number from the address, as #lesson=3 (or #3, #LESSON=3, #lesson=3&x=1): the 1-based number,
+   NaN when the address looks like a lesson link but names no whole number, or null when it is not a lesson link */
+function uiHashNum(){ const h=location.hash||'', m=/^#(?:lesson=)?(\d+)(?:[&;].*)?$/i.exec(h);
+  return m?+m[1]:/^#(?:lesson=|\d|-\d)/i.test(h)?NaN:null; }
+/* 0-based lesson from the address, or -1 when absent or out of range */
+function uiHashLesson(n){ const k=uiHashNum(); return k>=1&&k<=n?k-1:-1; }
+/* a lesson link that names no experiment on this page: say so instead of quietly showing experiment 1 */
+function uiHashBad(n){ return uiHashNum()!==null&&uiHashLesson(n)<0; }
+function uiHashWarn(n,what){ if(!uiHashBad(n)) return; let h=location.hash; try{ h=decodeURIComponent(h); }catch(e){}
+  flash(`The link ${h.slice(0,40)} names no experiment on this page (it has ${n}); ${what}.`); }
+/* write the experiment number into the address, unless the address holds something else and this is experiment 1 */
+function uiHashSync(i){ const h='#lesson='+(i+1); if(uiHashNum()===i+1||(i===0&&uiHashNum()===null)) return; history.replaceState(null,'',h); }
+/* extra settings in the address after the lesson number, e.g. ns2d.html#lesson=5&re=1600 (keys are lower case) */
+function uiHashParams(){ const h=(location.hash||'').replace(/^#/,''), o={}; if(!/=/.test(h)) return o;
+  for(const kv of h.split(/[&;]/)){ const i=kv.indexOf('='); if(i>0) try{ o[decodeURIComponent(kv.slice(0,i)).toLowerCase()]=decodeURIComponent(kv.slice(i+1)); }catch(e){} }
+  delete o.lesson; return o; }
+/* ---- layout: side by side (field left, rack right) unless the window is narrow and upright, or narrow with a field
+   so wide that it would be a thin strip beside the rack; then stacked (.stack), with the field pinned on top.
+   The choice uses the window's shape, not its width alone, so a zoomed-in projector keeps the side-by-side layout. ---- */
+let uiLayKey='', uiVH=0;
+function uiLayout(a){ const R=document.documentElement, W=innerWidth, H=innerHeight, ar=a>0?a:1, v=document.getElementById('view');
+  const key=W+'x'+H+'|'+ar; if(key!==uiLayKey){ uiLayKey=key; let st=false;
+    if(W<=900){ if(W<=H*4/3) st=true;
+      else if(ar>2){ const side=Math.min(W-328,(H-110)*ar)/ar, stk=Math.min((W-20)/ar,0.46*H); st=stk>1.4*side&&H-stk-160>=150; } }
+    R.classList.toggle('stack',st); }
+  if(v){ const tg=v.clientWidth<560; if(tg!==R.classList.contains('tight')) R.classList.toggle('tight',tg); }
+  if(R.classList.contains('stack')&&v){ const cs=getComputedStyle(v), hd=v.querySelector('.vhead'), ft=v.querySelector('.vfoot');
+    const chrome=(hd?hd.offsetHeight:0)+(ft?ft.offsetHeight:0)+2*(parseFloat(cs.rowGap)||0)+parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom);
+    const padX=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight), vh=Math.round(Math.min((W-padX)/ar,0.46*H)+chrome);
+    if(vh!==uiVH){ uiVH=vh; R.style.setProperty('--viewH',vh+'px'); } } }
+/* the canvas size (CSS pixels) that fits the stage: a field of aspect a (width/height), or the whole stage when a is 0 */
+function uiFit(a){ uiLayout(a); const st=document.getElementById('stage'), s=st?st.getBoundingClientRect():{width:300,height:300};
+  const w=Math.max(64,Math.floor(s.width)), h=Math.max(40,Math.floor(s.height)); if(!(a>0)) return [w,h];
+  const cw=Math.floor(Math.min(w,h*a)); return [cw,Math.max(1,Math.floor(cw/a))]; }
+/* lessons without a running model (no WebGL2, or the GPU dropped the context): the card, Prev/Next, the list and
+   lesson links still work; every other control is disabled and the simulation's own handlers are dropped */
+function uiLessonsOnly(lessons,start){
+  const $=id=>document.getElementById(id), keep=new Set(['prev','next','preset']);
+  document.querySelectorAll('.rack button, .rack input, .rack select').forEach(x=>{ if(!keep.has(x.id)) x.disabled=true; });
+  for(const id of keep){ const o=$(id); if(o) o.replaceWith(o.cloneNode(true)); }
+  const sel=$('preset'); sel.innerHTML=lessons.map((L,i)=>`<option value="${i}">${i+1}. ${L.t}</option>`).join('');
+  let cur=0;
+  const show=i=>{ cur=(i+lessons.length)%lessons.length; const L=lessons[cur]; sel.value=cur;
+    $('lnum').textContent=`Experiment ${cur+1} of ${lessons.length}`; $('ltitle').textContent=L.t; uiCard(L); uiSecs(true); uiHashSync(cur); };
+  sel.addEventListener('change',()=>show(+sel.value)); $('prev').addEventListener('click',()=>show(cur-1)); $('next').addEventListener('click',()=>show(cur+1));
+  addEventListener('hashchange',()=>{ const i=uiHashLesson(lessons.length); if(i>=0&&i!==cur) show(i); else if(i<0) uiHashWarn(lessons.length,'it stays on this one'); });
+  show(start);
+}
+/* the GPU cannot run the model: say so plainly, keep the lessons readable, and disable the run controls */
+function uiNoGL(why,lessons){
+  const $=id=>document.getElementById(id), e=$('err');
+  document.body.classList.add('nogl');
+  e.setAttribute('role','alert'); e.innerHTML='';
+  const b=document.createElement('b'); b.textContent='This simulation cannot run in this browser.';
+  const p1=document.createElement('p'); p1.textContent=why;
+  const p2=document.createElement('p'); p2.textContent='Try an up-to-date Chrome, Edge or Firefox, or Safari 15 or later, on a laptop or desktop computer. School-managed and remote-desktop computers sometimes turn off graphics acceleration; in Chrome, the page chrome://gpu shows whether it is on.';
+  const p3=document.createElement('p'); p3.textContent='You can still read every experiment in the lesson panel.';
+  e.append(b,p1,p2,p3); e.style.display='block';
+  for(const s of ['.hud','.tip']){ const x=document.querySelector(s); if(x) x.hidden=true; }
+  uiLayout(1); addEventListener('resize',()=>uiLayout(1));
+  uiLessonsOnly(lessons,Math.max(0,uiHashLesson(lessons.length)));
+  uiHashWarn(lessons.length,'showing experiment 1');
+  /* the throw below stops the rest of the page script; it is expected, so keep it out of the console */
+  addEventListener('error',ev=>{ if(/Simulation stopped/.test(ev.message||'')) ev.preventDefault(); });
+  throw new Error('Simulation stopped: '+why);
+}
+/* Reset folds the predict-first answer again, so a class re-running the experiment predicts before it looks (each page's reset() calls this) */
+function uiFold(){ const d=document.querySelector('#lpred details'); if(d) d.open=false; }
+/* the lesson card. look, tryit, ref and the optional fields hold the page's own simple markup (links to other
+   pages as page.html#lesson=N, <abbr title> definitions). Optional fields:
+   pred:[question, answer]   a "Predict first" box; the answer stays folded until the student opens it, and the
+                             experiment loads paused at t = 0 with "What to look for" folded until Run is pressed
+   wait:[t, text]            how long to wait: t is the target time on the page's clock (uiClock() if defined, else t),
+                             text says it in words; the card adds a live estimate of the real time left
+   next:html                 "Where next", on the last experiment of a page */
+let uiTryOpen=false;
+function uiCard(L){
+  const $=id=>document.getElementById(id), card=document.querySelector('.card');
+  if(!$('lpred')){ const mk=(tag,id,cls)=>{ const e=document.createElement(tag); e.id=id; e.className=cls; return e; };
+    /* "What to look for" and "Try this" become folding sections */
+    for(const [id,name] of [['look','What to look for'],['tryit','Try this']]){ const p=$(id), k=p.previousElementSibling;
+      const d=mk('details','s'+id,'sec'), sm=document.createElement('summary'); sm.innerHTML=name+'<span class="hint"></span>';
+      d.append(sm); if(k&&k.classList.contains('k')) k.remove(); p.replaceWith(d); d.append(p); }
+    /* remember whether the student keeps "Try this" open (only their own clicks count) */
+    $('stryit').querySelector('summary').addEventListener('click',()=>setTimeout(()=>{ uiTryOpen=$('stryit').open; },0));
+    const h=card.querySelector('h3'); h.after(mk('div','lpred','pred')); $('lpred').after(mk('p','lwait','wait'));
+    $('stryit').after(mk('p','lnext','next')); }
+  $('look').innerHTML=L.look; $('tryit').innerHTML=L.tryit; if($('preset')) $('preset').title=L.t;
+  $('lref').innerHTML=L.ref?'Reference: '+L.ref:''; $('lref').hidden=!L.ref;
+  const P=$('lpred'); P.hidden=!L.pred;
+  P.innerHTML=L.pred?`<p class="k">Predict first</p><p>${L.pred[0]}</p><button type="button" class="pri go" hidden>I have my prediction: Run ▶</button><details><summary>Check your prediction</summary><p>${L.pred[1]}</p></details>`:'';
+  const W=$('lwait'); W.hidden=!L.wait; W.innerHTML=L.wait?`<b>How long:</b> ${L.wait[1]} <span class="eta"></span>`:'';
+  const N=$('lnext'); N.hidden=!L.next; N.innerHTML=L.next?'<b>Where next:</b> '+L.next:'';
+  /* links to the other pages open in a new tab, so the experiment running here keeps going */
+  card.querySelectorAll('a[href]').forEach(a=>{ if(/^[\w-]+\.html/.test(a.getAttribute('href'))&&!a.target){ a.target='_blank'; a.rel='noopener'; a.append(' ↗'); a.title='Opens in a new tab'; } });
+  uiSecs(!L.pred);
+}
+/* open (or fold) "What to look for": folded while a predict-first experiment waits for its first Run; "Try this"
+   stays folded until then too, and afterwards follows the student's last choice */
+function uiSecs(open){ const d=document.getElementById('slook'), tr=document.getElementById('stryit'); if(!d) return; d.open=open;
+  d.querySelector('.hint').textContent=open?'':' (opens when you press Run)'; if(tr) tr.open=open&&uiTryOpen; }
+/* end of each page's loadLesson: an experiment with a prediction waits, paused at t = 0, for the class to predict;
+   the others start running. Lesson defaults (uiSame) reloads the settings and keeps the run state. */
+let uiPending=false, uiSame=false;
+function uiStart(L){ const wait=!!L.pred&&!uiSame; uiSame=false; uiPending=wait; setPause(wait); if(!wait&&L.pred) uiSecs(true);
+  if(wait) flash('Make your prediction first, then press Run (or Space).'); uiGo(); }
+/* each page's setPause calls this: the first Run of a predict-first experiment unfolds "What to look for" */
+function uiPaused(v){ if(!v&&uiPending){ uiPending=false; uiSecs(true); } uiGo(); }
+function uiGo(){ const g=document.getElementById('uigo'); if(g) g.hidden=!uiPending;
+  const c=document.querySelector('#lpred .go'); if(c) c.hidden=!uiPending; }
+/* the scale bar under the field and the cursor readout: the page may define scaleSpec() -> {w: width of the field,
+   unit} and probe(fx, fy) -> text for the field value at fractions (fx, fy) of the width and height from the lower left */
+const uiNice=x=>{ const p=10**Math.floor(Math.log10(x)), m=x/p; return (m>=5?5:m>=2?2:1)*p; };
+const uiNum=(v,u)=>{ const a=Math.abs(v); return (a>=100?v.toFixed(0):a>=10?v.toFixed(a>=20&&u==='km'?0:1):v.toFixed(a>=1?1:2)).replace('-','−'); };
+let uiPtr=null, uiPrT=0, uiSbK='';
+function uiTick(){ const $=id=>document.getElementById(id), sb=$('uisbar'), pe=$('uiprobe'); if(!sb) return;
+  const sp=typeof scaleSpec==='function'?scaleSpec():null, cw=canvas.getBoundingClientRect().width;
+  const k=sp&&cw>0?sp.w+sp.unit+cw:''; if(k!==uiSbK){ uiSbK=k; sb.textContent='';
+    if(k){ const L=uiNice(sp.w*0.2), i=document.createElement('i'); i.style.width=Math.round(L/sp.w*cw)+'px'; sb.append(i,`${+L.toPrecision(3)} ${sp.unit}`); sb.title='Scale bar'; } }
+  if(!uiPtr||!pe) return; const now=performance.now(); if(now-uiPrT<100) return; uiPrT=now;
+  let s=''; if(sp){ const ar=canvas.width/canvas.height; s=`x = ${uiNum(uiPtr.fx*sp.w,sp.unit)} ${sp.unit}, y = ${uiNum(uiPtr.fy*sp.w/ar,sp.unit)} ${sp.unit}`; }
+  if(typeof probe==='function'){ let v=''; try{ v=probe(uiPtr.fx,uiPtr.fy)||''; }catch(e){} if(v) s+=(s?'  ·  ':'')+v; }
+  if(pe.textContent!==s) pe.textContent=s; }
+/* read a block of a float framebuffer (fb) as RGBA floats */
+function uiRead(fb,x,y,w=1,h=1){ const b=new Float32Array(4*w*h); gl.bindFramebuffer(gl.FRAMEBUFFER,fb); gl.readPixels(x,y,w,h,gl.RGBA,gl.FLOAT,b); return b; }
+/* a slider readout that can be clicked to type an exact value: parse(text) -> value or NaN, apply(value),
+   init() -> the starting text (default: the digits of the readout) */
+function uiTypeIn(out,label,parse,apply,init){ if(!out) return; out.tabIndex=0; out.setAttribute('role','button'); out.classList.add('typein');
+  out.title='Click to type an exact value'; out.setAttribute('aria-label',label+': click to type an exact value');
+  const open=()=>{ if(out.querySelector('input')) return; const was=out.textContent, inp=document.createElement('input');
+    inp.type='text'; inp.inputMode='decimal'; inp.value=init?init():was.replace(/[^0-9.eE+−-]/g,'').replace('−','-'); inp.setAttribute('aria-label',label);
+    out.textContent=''; out.append(inp); inp.focus(); inp.select();
+    let done=false; const fin=ok=>{ if(done) return; done=true; const v=ok?parse(inp.value.trim().replace('−','-')):NaN; inp.remove(); out.textContent=was;
+      if(ok&&Number.isFinite(v)) apply(v); else if(ok) flash(`Could not read "${inp.value}" as a ${label.toLowerCase()}.`); };
+    inp.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter') fin(true); else if(e.key==='Escape') fin(false); });
+    inp.addEventListener('blur',()=>fin(true)); };
+  out.addEventListener('click',open); out.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(); } }); }
+const UI=(()=>{
+  const $=id=>document.getElementById(id), R=document.documentElement;
+  /* header row tools: the Run prompt of a predict-first experiment, and in an embed, full screen and the full page */
+  const head=document.querySelector('.vhead'), tools=document.createElement('div'); tools.className='vtools';
+  const go=document.createElement('button'); go.type='button'; go.id='uigo'; go.className='go'; go.textContent='Run ▶'; go.hidden=true;
+  go.title='Start the experiment (Space)'; go.addEventListener('click',()=>setPause(false)); tools.append(go);
+  document.querySelector('.card').addEventListener('click',e=>{ if(e.target.closest('.go')) setPause(false); });
+  /* embed mode only when the link asks for it (?embed or #embed); a page merely shown inside a frame,
+     such as an app's preview, keeps its links to the other simulators */
+  const embed=/[?&]embed\b/.test(location.search)||'embed' in uiHashParams();
+  if(embed){ R.classList.add('embed');
+    if(document.fullscreenEnabled){ const fs=document.createElement('button'); fs.type='button'; fs.textContent='⛶ Full screen';
+      fs.addEventListener('click',()=>{ if(document.fullscreenElement) document.exitFullscreen(); else R.requestFullscreen().catch(()=>flash('This page cannot go full screen here.')); });
+      document.addEventListener('fullscreenchange',()=>{ fs.textContent=document.fullscreenElement?'Exit full screen':'⛶ Full screen'; }); tools.append(fs); }
+    const a=document.createElement('a'); a.target='_blank'; a.rel='noopener'; a.textContent='Open full page ↗'; a.title='Open this simulator in its own tab';
+    const upd=()=>{ a.href=location.href.replace(/([?&])embed(=[^&#]*)?&?/,'$1').replace(/[?&](#|$)/,'$1'); }; upd(); addEventListener('hashchange',upd);
+    a.addEventListener('pointerdown',upd); tools.append(a); }
+  if(head) head.append(tools);
+  /* footer row: scale bar and cursor readout before the tip */
+  const left=document.querySelector('.vleft');
+  if(left){ const sb=document.createElement('div'); sb.className='sbar'; sb.id='uisbar'; const pe=document.createElement('div'); pe.className='probe'; pe.id='uiprobe'; pe.setAttribute('aria-live','off'); left.prepend(sb,pe); }
+  canvas.addEventListener('pointermove',e=>{ if(e.pointerType!=='mouse'){ uiPtr=null; return; } const r=canvas.getBoundingClientRect();
+    uiPtr={fx:Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),fy:Math.min(1,Math.max(0,1-(e.clientY-r.top)/r.height))}; });
+  canvas.addEventListener('pointerleave',()=>{ uiPtr=null; const pe=$('uiprobe'); if(pe) pe.textContent=''; });
+  /* projector: larger type everywhere (P, the Projector button, or &big=1 in the address); remembered on this computer */
+  const cap0=document.querySelector('.btns.cap');
+  const pj=document.createElement('button'); pj.type='button'; pj.id='b_big'; pj.textContent='Projector'; pj.title='Larger type for a projector or the back row (P)'; pj.setAttribute('aria-keyshortcuts','P');
+  const setBig=v=>{ R.classList.toggle('big',v); pj.setAttribute('aria-pressed',String(v)); uiLayKey=''; try{ localStorage.setItem('rsw-big',v?'1':'0'); }catch(e){} };
+  let big0=false; try{ big0=localStorage.getItem('rsw-big')==='1'; }catch(e){}
+  const hp=uiHashParams(); if('big' in hp) big0=hp.big!=='0';
+  setBig(big0); pj.addEventListener('click',()=>setBig(!R.classList.contains('big')));
+  if(cap0) cap0.append(pj);
+  /* Lesson defaults: every knob back to this experiment's own settings, without a reload */
+  const n0=$('lnum');
+  if(n0){ const top=document.createElement('div'); top.className='ctop'; n0.replaceWith(top); top.append(n0); const d=document.createElement('button'); d.type='button'; d.id='b_defaults'; d.textContent='Lesson defaults'; d.title='Put every setting back to this experiment\'s own and start it over';
+    d.addEventListener('click',()=>{ const was=paused; uiSame=true; loadLesson(lesson); setPause(was); }); top.append(d); }
+  const msg=$('msg'); if(msg){ msg.setAttribute('role','status'); msg.setAttribute('aria-live','polite'); }
+  /* on touch screens, say tap and drop the mouse-only hints */
+  const tip=document.querySelector('.tip');
+  if(tip&&matchMedia('(pointer:coarse)').matches)
+    tip.textContent=tip.textContent.split(' · ').filter(s=>!/shift|Alt|scroll/i.test(s)).join(' · ').replace(/\bclick\b/g,'tap');
+  canvas.setAttribute('role','img'); canvas.setAttribute('aria-label','Live simulation. '+(tip?tip.textContent.replace(/ · /g,'; ')+'.':''));
+  canvas.addEventListener('pointerdown',()=>document.body.classList.add('ui-touched'),{once:true});
+  /* screen readers announce the slider value as the page shows it, with units */
+  document.querySelectorAll('input[type=range][id^="s_"]').forEach(inp=>{ const out=$('v_'+inp.id.slice(2)); if(!out) return;
+    const f=()=>{ const t=out.textContent.trim(); if(t) inp.setAttribute('aria-valuetext',t); else inp.removeAttribute('aria-valuetext'); };
+    f(); new MutationObserver(f).observe(out,{childList:true,characterData:true,subtree:true}); });
+  /* keyboard: Space pauses and R resets unless another control has keyboard focus. A slider counts as free, and so
+     does a button that was focused by a click or tap: otherwise clicking Next and then pressing Space to pause would
+     press Next again. (:focus-visible cannot tell, since Chrome turns it on at the key press itself.) A button reached
+     with Tab keeps the native Space-presses-button behavior. */
+  let ptr=null;
+  document.addEventListener('pointerdown',e=>{ ptr=e.target.closest?e.target.closest('button'):null; },true);
+  document.addEventListener('focusin',e=>{ if(e.target!==ptr) ptr=null; },true);
+  const pb=$('b_pause'), rb=$('b_reset');
+  if(pb){ pb.title='Pause or run (Space)'; pb.setAttribute('aria-keyshortcuts','Space'); }
+  if(rb){ rb.title='Start this experiment over (R)'; rb.setAttribute('aria-keyshortcuts','R'); }
+  const cap=document.querySelector('.btns.cap');
+  if(cap){ const k=document.createElement('p'); k.className='keys'; k.innerHTML='Keyboard: <kbd>Space</kbd> pauses or runs, <kbd>R</kbd> resets, <kbd>P</kbd> switches projector type.'; cap.after(k); }
+  addEventListener('keydown',e=>{ if(e.key==='Tab') ptr=null; if(lost||e.repeat||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open],[aria-modal=true]')) return;
+    const a=document.activeElement, tg=a&&a.tagName;
+    const free=!a||a===document.body||a===canvas||(tg==='INPUT'&&a.type==='range')||(tg==='BUTTON'&&a===ptr&&!a.closest('dialog'));
+    if(!free) return;
+    if(e.code==='Space'){ e.preventDefault(); setPause(!paused); } else if(e.key==='r'||e.key==='R') reset();
+    else if(e.key==='p'||e.key==='P') pj.click(); });
+  /* deep links: the address carries the experiment number, so slides and course pages can link to one */
+  new MutationObserver(()=>{ if(!lost) uiHashSync(lesson); }).observe($('ltitle'),{childList:true,characterData:true,subtree:true});
+  addEventListener('hashchange',()=>{ if(lost) return; const i=uiHashLesson(LESSONS.length); if(i>=0&&i!==lesson) loadLesson(i); else if(i<0) uiHashWarn(LESSONS.length,'it stays on this one');
+    if(i>=0) uiApplyParams(); });
+  /* settings carried in the address (#lesson=5&re=1600): the page lists the ones it accepts in hashParams */
+  function uiApplyParams(){ const hp=uiHashParams(), H=typeof hashParams==='object'?hashParams:{}, bad=[];
+    for(const [k,v] of Object.entries(hp)){ if(k==='big'||k==='embed') continue; if(!H[k]){ bad.push(k); continue; }
+      try{ if(H[k](v)===false) bad.push(k+'='+v); }catch(e){ bad.push(k+'='+v); } }
+    if(bad.length) flash(`This page does not understand ${bad.join(', ')} in its address; it was ignored.`); }
+  /* the GPU dropped the context: the page shows its message; stop any recording and keep only the lessons working */
+  canvas.addEventListener('webglcontextlost',()=>{ if(typeof CAP!=='undefined'&&CAP.stop) CAP.stop(); uiLessonsOnly(LESSONS,lesson);
+    for(const ty of ['click','input','change','pointerdown','wheel']) document.addEventListener(ty,ev=>{
+      const x=ev.target; if(x===canvas||(x.closest&&x.closest('.rack')&&x.matches('button,input,select')&&!['prev','next','preset'].includes(x.id))) ev.stopImmediatePropagation(); },true); });
+  /* live estimate of the real time left for the experiment's "How long" target, from the measured rate of model time.
+     A tick while the tab is hidden (or the one right after) only rebases, since the loop does not run then.
+     wait[0] is in the units of the page's clock: uiClock() when the page defines it (ns3d: t in L/U), else t. */
+  const clk=()=>typeof uiClock==='function'?uiClock():t;
+  let eW=performance.now(), eT=clk(), rate=0, skip=false;
+  setInterval(()=>{ const now=performance.now(), dw=(now-eW)/1000, L=LESSONS[lesson], el=document.querySelector('#lwait .eta'), tc=clk();
+    if(!Number.isFinite(tc)||tc<eT) rate=0;
+    else if(!document.hidden&&!skip&&!paused&&!lost&&tc>eT&&dw>0){ const r=(tc-eT)/dw; rate=rate?0.7*rate+0.3*r:r; }
+    skip=document.hidden; eW=now; eT=tc; if(!el||!L.wait) return;
+    const left=L.wait[0]-tc; let s='';
+    if(lost||!Number.isFinite(left)) s='';
+    else if(left<=0) s='(reached)';
+    else if(paused) s='(paused)';
+    else if(rate>0){ const sec=left/rate, sl=$('s_steps'), atMax=!!sl&&+sl.value>=+sl.max;
+      const w=sec<90?Math.max(5,Math.round(sec/5)*5)+' s':sec<5400?Math.round(sec/60)+' min':(sec/3600).toFixed(1)+' h';
+      const k=((document.querySelector('label[for=s_steps]')||{}).textContent||'Speed of time').trim();
+      s=`(about ${w} more on this computer at the current ${k}${sec>90&&!atMax?`; drag ${k} to the right to get there sooner`:''})`; }
+    if(el.textContent!==s) el.textContent=s; },1000);
+  /* after the first experiment loads, apply any settings carried in the address */
+  setTimeout(()=>{ if(!lost&&uiHashLesson(LESSONS.length)>=0) uiApplyParams(); },0);
+  return { first(){ uiHashWarn(LESSONS.length,'showing experiment 1'); return Math.max(0,uiHashLesson(LESSONS.length)); } };
+})();
+/* ---------- end shared page UI ---------- */
+alloc(); loadLesson(UI.first());
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2D Navier-Stokes Flow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400&display=swap"></noscript>
+<style>
+/* VOICE: a lab instrument, calm and exact (sister page of the rotating tanks).
+   IDEA: a flat soap-film tunnel: one knob, the Reynolds number, decides everything.
+   PICTURE: the live GPU simulation, large, filling the left of the screen.
+   COLOUR and TYPE: deep sea teal ground, white ink, one coral accent; IBM Plex Sans + Mono for readouts.
+   LAYOUT: tank left, lesson card and controls right; stacked tank-then-controls under 900px. */
+/* colors: light-dark() where supported; plain values chosen by prefers-color-scheme (or data-theme) for older browsers such as Safari before 17.5 */
+:root{color-scheme:light dark;--bg:#071c22;--panel:#0c2830;--ink:#e8f1f2;--mute:#93aab0;--line:#1d3d46;--card:#2a1a18;--acc:#ff6f59;--tank:#04141a}
+@media (prefers-color-scheme:light){:root{--bg:#f4f7f7;--panel:#ffffff;--ink:#0d2229;--mute:#5a6f75;--line:#d9e3e5;--card:#fff4f1}}
+:root[data-theme=light]{color-scheme:light;--bg:#f4f7f7;--panel:#ffffff;--ink:#0d2229;--mute:#5a6f75;--line:#d9e3e5;--card:#fff4f1}:root[data-theme=dark]{color-scheme:dark;--bg:#071c22;--panel:#0c2830;--ink:#e8f1f2;--mute:#93aab0;--line:#1d3d46;--card:#2a1a18}
+@supports (color:light-dark(#000,#fff)){:root,:root[data-theme]{--bg:light-dark(#f4f7f7,#071c22);--panel:light-dark(#ffffff,#0c2830);--ink:light-dark(#0d2229,#e8f1f2);--mute:light-dark(#5a6f75,#93aab0);--line:light-dark(#d9e3e5,#1d3d46);--card:light-dark(#fff4f1,#2a1a18)}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 360px;height:100vh}
+.view{position:relative;background:var(--tank);display:flex;align-items:center;justify-content:center;overflow:hidden}
+#c{display:block;touch-action:none;cursor:crosshair;border-radius:6px;box-shadow:0 0 0 1px #1d3d46,0 20px 60px rgba(0,0,0,.5)}
+.hud{position:absolute;left:14px;top:12px;color:#cfe3e6;font:13px/1.4 "IBM Plex Mono",monospace;pointer-events:none;text-shadow:0 1px 2px #000}
+.hud b{color:#fff;font-weight:400}
+.tip{position:absolute;left:14px;bottom:12px;right:14px;color:#93aab0;font-size:13px;pointer-events:none}
+#err{display:none;position:absolute;inset:auto 20px 50% 20px;background:#3a0d08;color:#ffd9d2;padding:16px;border-radius:8px}
+#msg{position:absolute;right:14px;top:12px;background:var(--acc);color:#1a0703;padding:6px 10px;border-radius:6px;font-size:13px;display:none;max-width:60%}
+.rack{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:18px 18px 40px}
+h1{font-size:20px;line-height:1.15;margin:0 0 2px;font-weight:600}
+.sub{color:var(--mute);font-size:13px;margin:0 0 14px}
+.sub a{color:var(--acc)}
+h2{font-size:13px;font-weight:600;margin:18px 0 6px;color:var(--mute)}
+.lnav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px}
+.lnav button{padding:0;font-size:18px}
+.card{background:var(--card);border:1px solid color-mix(in srgb,var(--acc) 35%,transparent);border-radius:8px;padding:10px 12px;margin-top:10px}
+.card .n{font-size:12px;color:var(--mute);margin:0}
+.card h3{font-size:17px;margin:0 0 6px;line-height:1.2}
+.card .k{font-size:12px;font-weight:600;color:var(--acc);margin:8px 0 0}
+.card p{margin:0;font-size:14px}
+.card .ref{font-size:12px;color:var(--mute);margin-top:8px}
+.re{display:grid;grid-template-columns:1fr auto;align-items:end;gap:2px 8px;margin:6px 0 4px}
+.re label{font-size:15px;font-weight:600}
+.re output{font:20px "IBM Plex Mono",monospace;color:var(--acc)}
+.re input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.chips button{flex:0 0 auto;min-height:34px;padding:4px 10px;font-size:13px}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin:8px 0}
+.row label{font-size:14px}
+.row output{font:12px "IBM Plex Mono",monospace;color:var(--mute);text-align:right}
+.row input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--acc);height:24px}
+select,button{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px;min-height:40px}
+select{width:100%}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+button{cursor:pointer;flex:1 1 auto}
+button.rec{background:#c62828;border-color:#c62828;color:#fff;font-weight:600}
+.btns.cap button{font-size:13px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#1a0703;font-weight:600}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.chk{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:14px}
+.chk input{accent-color:var(--acc);width:18px;height:18px}
+[hidden]{display:none!important}
+table.ro{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+.ro td{padding:3px 0;border-bottom:1px solid var(--line)}
+.ro td:last-child{text-align:right;font-family:"IBM Plex Mono",monospace;font-size:12px;white-space:nowrap;padding-left:8px}
+.eq{font:12px/1.6 "IBM Plex Mono",monospace;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;overflow-x:auto}
+p.note{font-size:13px;color:var(--mute)}
+.chart{position:relative;height:160px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.chart canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{font-size:12px;color:var(--mute);margin:4px 0 0}
+.clabel{font-size:13px;font-weight:600;margin:10px 0 4px}
+/* ---------- shared UI styles (tools/ui_module.css, pasted by tools/add_ui.py) ---------- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* colors: light-dark() where supported; plain values chosen by prefers-color-scheme (or data-theme) for older browsers such as Safari before 17.5 */
+:root{--acc-ink:#ff6f59;--ctl-line:#527d8a}
+@media (prefers-color-scheme:light){:root{--acc-ink:#b83a1f;--ctl-line:#768e95}}
+:root[data-theme=light]{--acc-ink:#b83a1f;--ctl-line:#768e95}:root[data-theme=dark]{--acc-ink:#ff6f59;--ctl-line:#527d8a}
+@supports (color:light-dark(#000,#fff)){:root,:root[data-theme]{--acc-ink:light-dark(#b83a1f,#ff6f59);--ctl-line:light-dark(#768e95,#527d8a)}}
+#err{inset:50% 20px auto 20px;transform:translateY(-50%);max-width:560px;margin:0 auto;font-size:14px;line-height:1.5;border:1px solid #7a2a1f;z-index:5}
+#err b{display:block;font-size:16px;margin-bottom:6px;color:#fff}
+#err p{margin:6px 0 0}
+.nogl #c{display:none}
+.sub a,.card .k,.re output{color:var(--acc-ink)}
+select,button,input[type=number]{border-color:var(--ctl-line)}
+button:disabled,select:disabled,input:disabled{opacity:.45;cursor:not-allowed}
+.row input[type=range],.re input,.chk input{accent-color:var(--acc-ink)}
+table.ro{table-layout:fixed}
+.ro td:first-child{width:52%;padding-right:6px}
+.ro td:last-child{white-space:normal;overflow-wrap:anywhere}
+.family{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 12px;padding:0;list-style:none}
+.family a{display:inline-block;font-size:12px;line-height:1.2;padding:5px 9px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none}
+.family a:hover{border-color:var(--ctl-line)}
+.family .num{font:600 10px/1 "IBM Plex Mono",monospace;margin-right:4px;opacity:.75}
+.family .step{font-size:12px;color:var(--mute);align-self:center;margin-left:4px}
+.family a.home{border-style:dashed;color:var(--mute)}
+.family a[aria-current]{background:var(--acc);border-color:var(--acc);color:#1a0703;font-weight:600}
+.keys{font-size:12px;color:var(--mute);margin:-4px 0 8px}
+kbd{font:11px "IBM Plex Mono",monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;color:var(--ink)}
+/* lesson card extras: predict-first box, how-long line, where-next line, definitions and links */
+.card .pred{margin:8px 0 2px;padding:5px 9px 6px;border-left:3px solid var(--acc-ink);border-radius:0 6px 6px 0;background:color-mix(in srgb,var(--acc) 9%,transparent)}
+.card .pred .k{margin:0}
+.card .pred details{margin-top:3px;font-size:13px}
+.card .pred summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--acc-ink);width:max-content}
+.card .pred details p{margin-top:2px;font-size:13px}
+.card .wait,.card .next{margin-top:6px;font-size:13px}
+.card .wait .eta{color:var(--mute)}
+.card a{color:var(--acc-ink)}
+.card abbr[title]{text-decoration:underline dotted;text-underline-offset:2px;cursor:help}
+/* snapshot and video dialog */
+dialog.capdlg{max-width:min(960px,94vw);max-height:94vh;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
+dialog.capdlg::backdrop{background:rgba(2,10,14,.72)}
+.capdlg .in{display:grid;gap:10px;padding:14px}
+.capdlg h2{margin:0;font-size:15px;color:var(--ink)}
+.capdlg img,.capdlg video{display:block;margin:0 auto;max-width:100%;max-height:62vh;width:auto;height:auto;border-radius:6px;background:#04141a}
+.capdlg .fn{font:12px "IBM Plex Mono",monospace;color:var(--mute);overflow-wrap:anywhere}
+.capdlg p{margin:0;font-size:13px;color:var(--mute)}
+.capdlg .row2{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.capdlg .row2 button{flex:0 0 auto;min-width:120px}
+/* short screens (a phone on its side): a smaller picture, and the buttons before the note so they stay in view */
+@media (max-height:500px){
+  .capdlg img,.capdlg video{max-height:45vh}
+  .capdlg .in{padding:10px 14px;gap:6px}
+  .capdlg .row2{order:1}
+  .capdlg p{order:2}
+}
+/* ---- the view: a header row (clock and tools), the stage (the field), a footer row (scale bar, cursor readout,
+   tip, colorbar). Nothing is drawn over the field. ---- */
+.app{height:100vh;height:100dvh}
+.view{display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);justify-content:stretch;align-items:stretch;gap:6px;padding:10px 14px}
+.vhead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-height:36px}
+.stage{position:relative;display:flex;align-items:center;justify-content:center;min-height:0;overflow:hidden}
+.vfoot{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;min-height:60px}
+.vleft{display:grid;gap:4px;align-content:end;flex:1 1 auto}
+.hud{position:static;color:#cfe3e6;font:13px/1.4 "IBM Plex Mono",monospace;background:none;padding:0;text-shadow:none}
+.hud b{color:#fff;font-weight:600}
+.tip{position:static;color:#a9bec3;font-size:13px;line-height:1.35;background:none;padding:0;max-width:none;transition:opacity .4s}
+.probe{font:12.5px/1.35 "IBM Plex Mono",monospace;color:#e8f1f2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.probe:empty,.sbar:empty{display:none}
+.vleft:has(.probe:not(:empty)) .tip{display:none}
+.sbar{display:flex;align-items:center;gap:7px;font:12px/1 "IBM Plex Mono",monospace;color:#c3d5d9;white-space:nowrap}
+.sbar i{display:block;height:7px;border:2px solid #c3d5d9;border-top:0}
+#msg{z-index:6}
+.vtools{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.vtools a,.vtools button{flex:0 0 auto;display:inline-flex;align-items:center;font-size:12.5px;min-height:30px;padding:4px 10px;background:rgba(4,20,26,.85);color:#e8f1f2;border:1px solid #2f5560;border-radius:6px;text-decoration:none}
+.vtools button.go{background:var(--acc);border-color:var(--acc);color:#1a0703;font-weight:600;font-size:14px}
+.vtools button.go:not([hidden]){animation:uiPulse 1.6s ease-in-out 3}
+@keyframes uiPulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--acc) 35%,transparent)}}
+/* colorbar, in the footer row (also drawn into saved images and videos) */
+.cbar{flex:0 0 250px;width:250px;color:#c3d5d9;font:11px/1.3 "IBM Plex Mono",monospace;pointer-events:none}
+.cbar .cb-name{font:600 12px/1.3 "IBM Plex Sans",system-ui,sans-serif;color:#e8f1f2;margin-bottom:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cbar canvas{display:block;width:100%;height:9px;border-radius:2px}
+.cbar .cb-t{display:flex;justify-content:space-between;gap:6px;margin-top:2px;white-space:nowrap}
+.cbar .cb-w{display:flex;justify-content:space-between;gap:6px;font-size:10.5px;color:#a9bec3;line-height:1.25}
+.cbar .cb-w span{max-width:49%}
+.cbar .cb-w span+span{text-align:right}
+/* ---- the rack: title and lesson menu, then the run controls pinned at the top while the rest scrolls ---- */
+.rack{--rp:18px;display:flex;flex-direction:column}
+.rack>*{order:3;flex-shrink:0}
+.rack>h1,.rack>.sub,.rack>.family,.rack>.lnav{order:0}
+.rack>.btns:not(.cap){order:1;position:sticky;top:0;z-index:3;background:var(--panel);margin:8px calc(-1*var(--rp)) 0;padding:8px var(--rp);border-bottom:1px solid var(--line)}
+.rack>.btns:not(.cap) button{font-size:14px;padding:6px 8px;min-height:38px;white-space:nowrap}
+.rack>.card{order:2}
+@media (max-width:1000px){.app{grid-template-columns:minmax(0,1fr) 300px}.rack{--rp:14px;padding:12px 14px 30px}
+  .rack>.btns:not(.cap){flex-wrap:nowrap;gap:5px}.rack>.btns:not(.cap) button{font-size:12.5px;padding:5px;flex:1 1 auto}}
+/* a narrow view (a small embed): the tip gives way to the colorbar, and the header tools shrink */
+.tight .vfoot:has(.cbar:not([hidden])) .tip{display:none}
+.tight .hud{font-size:12px}
+.tight .vtools a,.tight .vtools button{font-size:12px;min-height:26px;padding:2px 8px}
+.tight .cbar{flex:0 1 240px;width:auto}
+@media (max-height:500px){.rack{--rp:14px;padding:10px 14px 30px}.view{padding:6px 10px;gap:4px}.vhead{min-height:0}.vfoot{min-height:0}.hud{font-size:12px}.rack>.keys{display:none}}
+/* ---- lesson card sections: folded until the run starts when the experiment asks for a prediction ---- */
+.card .sec{margin-top:8px}
+.card .sec>summary{list-style:none;cursor:pointer;font-size:12px;font-weight:600;color:var(--acc-ink);width:max-content;max-width:100%}
+.card .sec>summary::-webkit-details-marker{display:none}
+.card .sec>summary::before{content:"▸ ";display:inline-block;width:1.1em}
+.card .sec[open]>summary::before{content:"▾ "}
+.card .sec>summary .hint{font-weight:400;color:var(--mute)}
+.card .ctop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card .ctop button{flex:0 0 auto;min-height:28px;padding:2px 9px;font-size:12.5px}
+.card .pred .go{margin-top:6px;flex:0 0 auto;min-height:34px;padding:4px 12px;font-size:14px}
+/* a readout that can be clicked to type an exact value */
+output.typein{cursor:text;text-decoration:underline dotted;text-underline-offset:3px}
+output.typein input{width:9em;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--ctl-line);border-radius:4px;padding:1px 4px;min-height:0}
+/* chart tools: copy the numbers; hover shows a crosshair */
+.chart canvas{cursor:crosshair}
+button.dgcopy{flex:0 0 auto;display:block;margin:4px 0 0 auto;min-height:28px;padding:2px 10px;font-size:12.5px}
+html.big button.dgcopy{font-size:15px}
+/* ---- embedded in another page (an iframe, or ?embed): no cross-page strip, and a way out to the full page ---- */
+.embed .family,.embed .rack>.sub{display:none}
+/* ---- projector: larger type for the card, the clock, the colorbar and the charts (P, or the Projector button) ---- */
+html.big .app{grid-template-columns:minmax(0,1fr) 440px}
+@media (max-width:1100px){html.big .app{grid-template-columns:minmax(0,1fr) 380px}}
+html.big .card p,html.big .card .pred p,html.big .card .pred details p{font-size:19px;line-height:1.42}
+html.big .card h3{font-size:24px}
+html.big .card .k,html.big .card .sec>summary,html.big .card .pred summary{font-size:15px}
+html.big .card .n,html.big .card .wait,html.big .card .next{font-size:16px}
+html.big .hud{font-size:20px}
+html.big .tip,html.big .probe,html.big .sbar{font-size:16px}
+html.big .vfoot{min-height:88px}
+html.big .cbar{flex-basis:370px;width:370px;font-size:15px}
+html.big .cbar .cb-name{font-size:17px}
+html.big .cbar .cb-w{font-size:14px}
+html.big .cbar canvas{height:13px}
+html.big .chart{height:250px}
+html.big .legend{font-size:15px}
+html.big .clabel,html.big .rack h2{font-size:16px}
+html.big .ro{font-size:15px}
+html.big .ro td:last-child{font-size:14px}
+html.big .rack>.btns button{font-size:17px}
+html.big .card .pred .go{font-size:18px;min-height:42px}
+html.big .vtools button.go{font-size:18px;min-height:38px}
+html.big .card .ref,html.big .keys,html.big .family .step{display:none}
+/* ---- stacked (phones held upright, narrow windows, wide fields in short frames): the field stays on screen
+   while the controls scroll under it; the page script sets .stack and --viewH ---- */
+.stack .app{display:block;height:auto}
+.stack .view{position:sticky;top:0;z-index:4;height:var(--viewH,50vh);padding:6px 10px;gap:4px}
+.stack .vhead,.stack .vfoot{min-height:0}
+.stack .rack{--rp:18px;overflow:visible;height:auto;border-left:0;border-top:1px solid var(--line);padding:14px 18px 40px}
+.stack .rack>.btns:not(.cap){top:var(--viewH,50vh);margin-top:4px;flex-wrap:nowrap}
+.stack .rack>.btns:not(.cap) button{flex:1 1 auto;padding:6px}
+.stack .rack>.keys{display:none}
+.stack .hud{font-size:11px;line-height:1.3}
+.stack .tip{font-size:12px}
+.stack .ui-touched .tip,.stack .vfoot:has(.cbar:not([hidden])) .tip{display:none}
+.stack .cbar{flex:0 1 250px;width:auto;font-size:10px}
+.stack .cbar canvas{height:7px}
+.stack .cbar .cb-w{font-size:10px}
+.stack .sbar{font-size:11px}
+.stack .nogl .view{height:auto;min-height:0;position:static}
+.stack .nogl #err{position:static;transform:none;margin:12px}
+/* ---------- end shared UI styles ---------- */
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="view" id="view">
+    <div class="vhead"><div class="hud" id="hud"></div></div>
+    <div class="stage" id="stage"><canvas id="c"></canvas></div>
+    <div class="vfoot"><div class="vleft"><div class="tip">Drag to stir · click to drop a clockwise vortex · shift-click or right-click for counterclockwise</div></div></div>
+    <div id="msg"></div>
+    <div id="err" role="alert"></div>
+  </div>
+  <aside class="rack">
+    <h1>2D Navier-Stokes flow</h1>
+    <p class="sub">No rotation, no free surface: just inertia against viscosity</p>
+    <nav class="family" aria-label="Simulators, in teaching order"><a href="start.html" class="home" title="All five simulators, with suggested paths">Start here</a><a href="index.html"><span class="num">1</span>1.5-layer</a><a href="two-layer.html"><span class="num">2</span>Two-layer</a><a href="qg.html"><span class="num">3</span>QG</a><a href="ns2d.html" aria-current="page"><span class="num">4</span>2D Navier-Stokes</a><a href="ns3d.html"><span class="num">5</span>3D turbulence</a><span class="step">Step 4 of 5</span></nav>
+
+    <div class="lnav">
+      <button id="prev" aria-label="Previous experiment">◀</button>
+      <select id="preset" aria-label="Experiment"></select>
+      <button id="next" aria-label="Next experiment">▶</button>
+    </div>
+    <div class="card">
+      <p class="n" id="lnum"></p>
+      <h3 id="ltitle"></h3>
+      <p class="k">What to look for</p><p id="look"></p>
+      <p class="k">Try this</p><p id="tryit"></p>
+      <p class="ref" id="lref"></p>
+    </div>
+
+    <div class="re"><label for="s_re">Reynolds number</label><output id="v_re"></output><input type="range" id="s_re" min="0" max="1000" step="1"></div>
+    <p class="note" id="redef" style="margin:0"></p>
+    <div class="chips" id="chips"></div>
+
+    <div class="btns">
+      <button id="b_pause" class="pri">Pause</button>
+      <button id="b_reset">Reset</button>
+      <button id="b_dye">New dye</button>
+    </div>
+    <div class="btns cap">
+      <button id="b_snap" title="Save the current picture as a PNG with a caption">Save image</button>
+      <button id="b_rec" title="Record the view as a video (up to 2 minutes)">Record video</button>
+    </div>
+
+    <h2>Display</h2>
+    <select id="disp" aria-label="Display field">
+      <option value="0">Dye</option>
+      <option value="1">Vorticity</option>
+      <option value="2">Speed</option>
+      <option value="3">Pressure</option>
+      <option value="4">Streamfunction</option>
+    </select>
+    <div class="row"><label for="s_range">Color range (auto-scaled)</label><output id="v_range"></output><input type="range" id="s_range" min="0.2" max="3" step="0.05"></div>
+    <label class="chk"><input type="checkbox" id="contours"> Streamlines</label>
+    <div class="row"><label for="s_steps">Speed of time</label><output id="v_steps"></output><input type="range" id="s_steps" min="1" max="40" step="1"></div>
+
+    <h2>Cursor</h2>
+    <div class="row"><label for="s_amp">Vortex strength</label><output id="v_amp"></output><input type="range" id="s_amp" min="0.002" max="0.06" step="0.001"></div>
+    <div class="row"><label for="s_brush">Brush radius</label><output id="v_brush"></output><input type="range" id="s_brush" min="4" max="60" step="1"></div>
+    <div class="row"><label for="s_stir">Stir strength</label><output id="v_stir"></output><input type="range" id="s_stir" min="0.1" max="3" step="0.05"></div>
+
+    <h2>Numbers</h2>
+    <table class="ro" id="ro"></table>
+
+    <h2>Diagnostics</h2>
+    <div id="dg_clw" hidden><p class="clabel">Lift coefficient over time</p>
+    <div class="chart"><canvas id="dg_cl"></canvas></div>
+    <p class="legend" id="dg_cl_leg"></p></div>
+    <p class="clabel">Kinetic energy spectrum</p>
+    <div class="chart"><canvas id="dg_spec"></canvas></div>
+    <p class="legend" id="dg_spec_leg"></p>
+    <p class="clabel">Energy over time</p>
+    <div class="chart"><canvas id="dg_ts"></canvas></div>
+    <p class="legend" id="dg_ts_leg"></p>
+
+    <h2>Model</h2>
+    <div class="eq">∂ζ/∂t + <b>u</b>·∇ζ = ν∇²ζ + ẑ·∇×<b>F</b><br>∇²ψ = ζ,&nbsp; <b>u</b> = (−∂ψ/∂y, ∂ψ/∂x) + U₀<b>i</b><br>∇²p = 2(∂u/∂x ∂v/∂y − ∂u/∂y ∂v/∂x)<br>Re = U L / ν</div>
+    <p class="note">This page is nondimensional: lengths are in grid cells and only the Reynolds number matters. Vorticity is inverted for the streamfunction with a GPU fast Fourier transform, viscosity is applied exactly in Fourier space (so even Re = 1 runs fast), and advection uses a fifth-order WENO-Z flux. Pressure is computed from the flow, not set by a knob. The cylinder is a Brinkman penalization (a very strong drag inside the body; it is slightly porous, letting through about a tenth of the inflow speed), and a fringe zone at the right edge restores uniform inflow, so the doubly periodic box behaves like a wind tunnel. At high Re the grid, not viscosity, sets the smallest scales; the Numbers table shows when that happens.</p>
+  </aside>
+</main>
+
+<script>
+{
+'use strict';
+const $ = id => document.getElementById(id);
+const canvas = $('c'), view = $('view');
+/* if the GPU drops the WebGL context, stop the loop and say so (later errors keep this message) */
+let lost=false;
+function fatal(m){ const e=$('err'); if(!lost){ e.textContent=m; e.style.display='block'; } throw new Error(m); }
+canvas.addEventListener('webglcontextlost',e=>{ e.preventDefault(); lost=true; const m=$('err');
+  m.textContent='The graphics processor reset this page (it may have run out of memory, or the graphics driver restarted). Reload the page to continue.'; m.style.display='block'; });
+const gl = canvas.getContext('webgl2',{antialias:false,alpha:false,depth:false,stencil:false});
+/* checked once the lessons exist, so they stay readable when this GPU cannot run the model (uiNoGL) */
+const glErr=!gl?'This browser does not provide WebGL2, the graphics interface the simulation runs on.'
+  :!gl.getExtension('EXT_color_buffer_float')?'This graphics processor cannot store the decimal numbers the simulation needs (no float render targets, EXT_color_buffer_float).'
+  :'';
+const linF = !!gl&&!!gl.getExtension('OES_texture_float_linear');
+
+/* ---------- lessons ---------- */
+const prm = {re:100,steps:10,disp:1,range:1,contours:false,amp:0.02,brush:16,stir:1};
+const LESSONS = [
+ {t:'Flow past a cylinder', grid:[1024,256], U:0.2, L:20, Ldef:'U = inflow speed, L = cylinder diameter', chips:[10,40,100,300,1000,5000],
+  look:'Uniform flow from the left meets a cylinder. At low Re the flow wraps smoothly around it. Above Re ≈ 5 two still eddies sit behind it; above Re ≈ 47 they start shedding alternately, the von Kármán vortex street. At higher Re the wake gets narrower and messier.',
+  pred:['Experiments give a Strouhal number St = fD/U of about 0.16 at Re = 100. How long, in the units of the clock (L/U, with L the cylinder diameter), from one vortex to the next shed from the same side?','About 1/St ≈ 6 L/U. This model measures St near 0.16 to 0.17 at Re = 100 (see the Numbers table once the wake is shedding), a period of about 6 L/U.'],
+  wait:[7000,'shedding grows out of a symmetric wake and is regular by about t = 65 L/U (about 500 frames). The Strouhal readout says settling until its last seven periods agree to within 3%, near t = 70 (St 0.162, then 0.165 by t = 85).'],
+  tryit:'Step through the Re buttons (each one restarts the run). Switch to pressure: high in front of the cylinder, low in each shed vortex. The lift chart under Diagnostics shows the shedding period directly, and the Numbers table gives the measured Strouhal number and drag.',
+  ref:'Williamson (1996), Annu. Rev. Fluid Mech.; Van Dyke, An Album of Fluid Motion. Real wakes turn three-dimensional above Re ≈ 190, so very high Re here is a 2D idealization.',
+  p:{re:100,steps:12,disp:0,range:1,contours:false}, kind:4, cyl:[0.2,0.5,10], smoke:true},
+ {t:'Kolmogorov flow: when a forced flow goes unstable', grid:[512,512], U:0.2, L:0, Ldef:'U = laminar jet speed, L = 1/k (forcing wavenumber k)', chips:[1,3,10,30,100,1000],
+  look:'A steady body force pushes the fluid east and west in eight alternating jets (four wavelengths across the box). At low Re viscosity wins and the flow is exactly those eight smooth jets. Above a critical Re of a few, the jets meander, break up, and the flow becomes turbulent, yet it is the same forcing.',
+  tryit:'Start at Re = 1 and raise it one button at a time (each one restarts the run). Watch the streamlines: straight bands, then wavy, then eddies. In 2D the eddies merge into large vortices, a 2D quirk that the <a href="ns3d.html#lesson=2">3D page, experiment 2</a>, contrasts.',
+  wait:[2546,'at Re = 30 the jets turn wavy by about t = 10 L/U and have broken into eddies by about t = 20 to 25 L/U.'],
+  ref:'Meshalkin and Sinai (1961); Chandler and Kerswell (2013).',
+  p:{re:30,steps:10,disp:1,range:1,contours:true}, kind:3, kn:4},
+ {t:'Shear layers: Kelvin-Helmholtz roll-up', grid:[512,512], U:0.2, L:6, Ldef:'U = speed of each stream, L = shear-layer thickness', chips:[50,200,1000,5000,30000],
+  look:'Two thin shear layers (streams flowing east and west) are slightly disturbed. They roll up into a chain of Kelvin-Helmholtz vortices. At low Re the layers just thicken by diffusion before they can roll up; at high Re they roll up sharply and the braids between vortices become thin filaments.',
+  tryit:'Compare Re = 200 and Re = 5000 with the dye. At high Re, look for small secondary vortices on the braids.',
+  wait:[1050,'at Re = 1000 the layers start to wave by about t = 20 L/U, have rolled up into a chain of vortices by about t = 30 to 35 L/U, and neighboring vortices merge into fewer, larger ones by about t = 60.'],
+  ref:'Bell, Colella and Glaz (1989) double shear layer; Van Dyke, An Album of Fluid Motion.',
+  p:{re:1000,steps:10,disp:0,range:1,contours:false}, kind:1},
+ {t:'Decaying 2D turbulence', grid:[512,512], U:0.15, L:20, Ldef:'U = initial typical speed, L = initial eddy size', chips:[100,500,2000,10000,50000],
+  look:'A random field of eddies with no forcing. At high Re, like-signed vortices merge into fewer, larger ones (energy moves to large scales, the 2D inverse cascade) while vorticity is stretched into filaments. At low Re everything just smears out and fades.',
+  tryit:'Run Re = 100 and Re = 10000 and compare after the same time; after the second run, the energy chart keeps the first one in grey. Stir with the cursor at high Re to feed the turbulence. Compare with the <a href="qg.html#lesson=1">QG page, experiment 1</a> (the same physics without viscosity knobs) and the <a href="ns3d.html#lesson=4">3D page, experiment 4</a>, where energy cascades the other way.',
+  wait:[1333,'at Re = 2000 the vorticity is drawn into thin filaments within about t = 5 L/U, and by t = 10 it has collected into isolated vortices; by then the enstrophy chart has lost more than half its starting value while most of the energy is left.'],
+  ref:'McWilliams (1984); compare the Oceananigans.jl two-dimensional turbulence example.',
+  p:{re:2000,steps:8,disp:1,range:1,contours:false}, kind:0, rnd:{lo:10,hi:20,rms:0.02}},
+ {t:'Taylor-Green vortex', grid:[512,512], U:0.15, L:0, Ldef:'U = initial peak speed, L = 1/k (cell size of the vortex array)', chips:[10,100,1000,1600,10000],
+  look:'A checkerboard of counter-rotating vortices that is an exact solution of the 2D Navier-Stokes equations: it keeps its shape and just decays at a rate set by viscosity. Nothing cascades.',
+  pred:['Press Re 100. This exact solution loses energy as exp(−4t/Re), with t in units of L/U (the clock). How long until half the energy is gone?','Re·ln 2 / 4 ≈ 17 L/U. In this model the energy falls by about 3.9% per L/U at Re = 100, against 4% from theory. At Re = 1000 it takes ten times longer.'],
+  tryit:'At low Re it fades quickly; at high Re it hardly changes. Kick it with the cursor at high Re: the array is unstable and breaks into turbulence. A 3D cousin of this flow (with an extra cos z factor, on the <a href="ns3d.html#lesson=1">3D page, experiment 1</a>) becomes turbulent on its own.',
+  ref:'Taylor and Green (1937).',
+  p:{re:1000,steps:8,disp:1,range:1,contours:true}, kind:2, kn:2},
+ {t:'Sandbox', grid:[512,512], U:0.1, L:16, Ldef:'U = stirring speed, L = brush radius', chips:[10,100,1000,10000],
+  look:'A still fluid. Stir it, and see how long your eddies last at different Reynolds numbers.',
+  next:'the <a href="ns3d.html#lesson=1">3D page</a> adds the third dimension, where vortex stretching lets energy cascade to small scales instead of large ones.',
+  tryit:'Drop a clockwise and a counterclockwise vortex side by side: the pair swims. At low Re it slows and spreads; at high Re it travels far.',
+  p:{re:1000,steps:8,disp:0,range:1,contours:false}, kind:-1},
+];
+if(glErr) uiNoGL(glErr,LESSONS);
+let lesson=0, NX=512, NY=512;
+
+/* ---------- GL ---------- */
+const VS = `#version 300 es
+layout(location=0) in vec2 aPos; out vec2 vUv;
+void main(){ vUv=aPos*0.5+0.5; gl_Position=vec4(aPos,0.0,1.0); }`;
+const HEAD = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2D;
+in vec2 vUv; out vec4 o;
+uniform ivec2 uN;
+ivec2 W(ivec2 p){ return ivec2((p.x+uN.x)%uN.x,(p.y+uN.y)%uN.y); }
+vec4 at(sampler2D s, ivec2 p){ return texelFetch(s,W(p),0); }
+vec2 wrapd(vec2 r){ vec2 L=vec2(uN); return r-L*floor(r/L+0.5); }
+float sq(float x){ return x*x; }
+float weno(float v1,float v2,float v3,float v4,float v5){
+  float q0=(2.0*v1-7.0*v2+11.0*v3)/6.0, q1=(-v2+5.0*v3+2.0*v4)/6.0, q2=(2.0*v3+5.0*v4-v5)/6.0;
+  float b0=13.0/12.0*sq(v1-2.0*v2+v3)+0.25*sq(v1-4.0*v2+3.0*v3);
+  float b1=13.0/12.0*sq(v2-2.0*v3+v4)+0.25*sq(v2-v4);
+  float b2=13.0/12.0*sq(v3-2.0*v4+v5)+0.25*sq(3.0*v3-4.0*v4+v5);
+  float t5=abs(b0-b2), e=1e-20;
+  float a0=0.1*(1.0+t5/(b0+e)), a1=0.6*(1.0+t5/(b1+e)), a2=0.3*(1.0+t5/(b2+e));
+  return (a0*q0+a1*q1+a2*q2)/(a0+a1+a2);
+}
+uniform vec3 uCyl; uniform int uHasCyl;
+float chi(vec2 x){ if(uHasCyl==0) return 0.0; return 0.5-0.5*tanh((length(x-uCyl.xy)-uCyl.z)/0.8); }
+`;
+const FFT = HEAD + `
+uniform sampler2D uIn; uniform int uSub; uniform int uHoriz; uniform float uSign; uniform int uReal;
+vec4 get(ivec2 p){ vec4 v=texelFetch(uIn,p,0); return uReal==1 ? vec4(v.r,0.0,0.0,0.0) : v; }
+vec2 cm(vec2 a, vec2 b){ return vec2(a.x*b.x-a.y*b.y, a.y*b.x+a.x*b.y); }
+void main(){
+  ivec2 p=ivec2(gl_FragCoord.xy);
+  int L = uHoriz==1 ? uN.x : uN.y;
+  int idx = uHoriz==1 ? p.x : p.y;
+  int h=uSub/2, ev=(idx/uSub)*h + idx%h, od=ev+L/2;
+  vec4 e = uHoriz==1 ? get(ivec2(ev,p.y)) : get(ivec2(p.x,ev));
+  vec4 d = uHoriz==1 ? get(ivec2(od,p.y)) : get(ivec2(p.x,od));
+  float arg=uSign*6.28318530718*float(idx%uSub)/float(uSub);
+  vec2 tw=vec2(cos(arg),sin(arg));
+  o=vec4(e.xy+cm(tw,d.xy), e.zw+cm(tw,d.zw));
+}`;
+/* mode 0: viscous decay + streamfunction: out (zeta_hat*E, psi_hat). mode 1: pressure Poisson */
+const SOLVE = HEAD + `
+uniform sampler2D uIn; uniform float uNu, uDt; uniform int uMode;
+void main(){
+  ivec2 p=ivec2(gl_FragCoord.xy);
+  vec2 Z=texelFetch(uIn,p,0).xy;
+  float kx=6.28318530718*float(p.x)/float(uN.x), ky=6.28318530718*float(p.y)/float(uN.y);
+  float K2=(2.0-2.0*cos(kx))+(2.0-2.0*cos(ky));
+  float nn=1.0/float(uN.x*uN.y);
+  if(uMode==1){ o = (p.x==0&&p.y==0) ? vec4(0.0) : vec4(-Z/K2*nn,0.0,0.0); return; }
+  vec2 z=Z*exp(-uNu*K2*uDt)*nn;
+  o = (p.x==0&&p.y==0) ? vec4(0.0) : vec4(z, -z/K2);
+}`;
+const TEND = HEAD + `
+uniform sampler2D uZ; uniform float uU0, uFk, uFa, uPen, uLam, uFw;
+float zz(ivec2 p){ return at(uZ,p).r; }
+float pp(ivec2 p){ return at(uZ,p).b; }
+float fluxX(ivec2 p){
+  float u=-(pp(p+ivec2(0,1))+pp(p+ivec2(1,1))-pp(p+ivec2(0,-1))-pp(p+ivec2(1,-1)))*0.25+uU0;
+  float q = u>=0.0 ? weno(zz(p+ivec2(-2,0)),zz(p+ivec2(-1,0)),zz(p),zz(p+ivec2(1,0)),zz(p+ivec2(2,0)))
+                   : weno(zz(p+ivec2(3,0)),zz(p+ivec2(2,0)),zz(p+ivec2(1,0)),zz(p),zz(p+ivec2(-1,0)));
+  return u*q;
+}
+float fluxY(ivec2 p){
+  float v=(pp(p+ivec2(1,0))+pp(p+ivec2(1,1))-pp(p+ivec2(-1,0))-pp(p+ivec2(-1,1)))*0.25;
+  float q = v>=0.0 ? weno(zz(p+ivec2(0,-2)),zz(p+ivec2(0,-1)),zz(p),zz(p+ivec2(0,1)),zz(p+ivec2(0,2)))
+                   : weno(zz(p+ivec2(0,3)),zz(p+ivec2(0,2)),zz(p+ivec2(0,1)),zz(p),zz(p+ivec2(0,-1)));
+  return v*q;
+}
+vec2 vel(ivec2 p){ return vec2(-(pp(p+ivec2(0,1))-pp(p+ivec2(0,-1)))*0.5+uU0, (pp(p+ivec2(1,0))-pp(p+ivec2(-1,0)))*0.5); }
+void main(){
+  ivec2 p=ivec2(gl_FragCoord.xy); vec2 x=vec2(p)+0.5;
+  float d=-(fluxX(p)-fluxX(p+ivec2(-1,0))) - (fluxY(p)-fluxY(p+ivec2(0,-1)));
+  if(uFa!=0.0) d += -uFa*uFk*cos(uFk*x.y);
+  if(uHasCyl==1){
+    float cE=chi(x+vec2(1,0)), cW=chi(x-vec2(1,0)), cN=chi(x+vec2(0,1)), cS=chi(x-vec2(0,1));
+    if(cE+cW+cN+cS>1e-4){
+      float G=0.5*(cE*vel(p+ivec2(1,0)).y-cW*vel(p+ivec2(-1,0)).y) - 0.5*(cN*vel(p+ivec2(0,1)).x-cS*vel(p+ivec2(0,-1)).x);
+      d -= uPen*G;
+    }
+  }
+  if(uLam>0.0){ float s=clamp((x.x-(float(uN.x)-uFw))/uFw,0.0,1.0); d -= uLam*s*s*(3.0-2.0*s)*zz(p); }
+  o=vec4(d,0.0,0.0,0.0);
+}`;
+/* integrating-factor AB3 in spectral space, as on the 3D page: each stored tendency is carried forward with the
+   viscous decay over its true age (uLag1 = t_n - t_(n-1), uLag2 = t_n - t_(n-2)), then the whole update decays over dt */
+const UPDATE = HEAD + `
+uniform sampler2D uZh, uF0, uF1, uF2; uniform vec3 uC; uniform float uDt, uNu, uLag1, uLag2;
+void main(){ ivec2 p=ivec2(gl_FragCoord.xy);
+  if(p.x==0&&p.y==0){ o=vec4(0.0); return; }
+  float kx=6.28318530718*float(p.x)/float(uN.x), ky=6.28318530718*float(p.y)/float(uN.y);
+  float K2=(2.0-2.0*cos(kx))+(2.0-2.0*cos(ky));
+  vec2 f=uC.x*texelFetch(uF0,p,0).xy;
+  if(uC.y!=0.0) f+=uC.y*exp(-uNu*K2*uLag1)*texelFetch(uF1,p,0).xy;
+  if(uC.z!=0.0) f+=uC.z*exp(-uNu*K2*uLag2)*texelFetch(uF2,p,0).xy;
+  o=vec4(exp(-uNu*K2*uDt)*(texelFetch(uZh,p,0).xy+uDt*f),0.0,0.0); }`;
+const COPYRB = HEAD + `uniform sampler2D uIn; void main(){ vec4 v=texelFetch(uIn,ivec2(gl_FragCoord.xy),0); o=vec4(v.r,0.0,v.b,0.0); }`;
+const PRHS = HEAD + `
+uniform sampler2D uZ;
+float ps(ivec2 p){ return at(uZ,p).b; }
+void main(){ ivec2 p=ivec2(gl_FragCoord.xy);
+  float pxx=ps(p+ivec2(1,0))-2.0*ps(p)+ps(p-ivec2(1,0)), pyy=ps(p+ivec2(0,1))-2.0*ps(p)+ps(p-ivec2(0,1));
+  float pxy=0.25*(ps(p+ivec2(1,1))-ps(p+ivec2(-1,1))-ps(p+ivec2(1,-1))+ps(p+ivec2(-1,-1)));
+  /* u=-psi_y, v=psi_x: u_x v_y - u_y v_x = -pxy*pxy + pyy*pxx */
+  o=vec4(2.0*(pxx*pyy-pxy*pxy),0.0,0.0,0.0); }`;
+const INIT = HEAD + `
+uniform int uKind; uniform float uA, uDel, uK; uniform vec4 uMd[64]; uniform int uNM;
+void main(){
+  vec2 x=vec2(gl_FragCoord.xy); float z=0.0, Ly=float(uN.y);
+  if(uKind==1){
+    float y1=0.25*Ly, y2=0.75*Ly;
+    z = x.y<0.5*Ly ? -uA/uDel*sq(1.0/cosh((x.y-y1)/uDel)) : uA/uDel*sq(1.0/cosh((x.y-y2)/uDel));
+    float kx=6.28318530718*2.0/float(uN.x);
+    z += 0.05*uA*kx*cos(kx*x.x)*(exp(-sq((x.y-y1)/(3.0*uDel)))+exp(-sq((x.y-y2)/(3.0*uDel))));
+  } else if(uKind==2){
+    z = -2.0*uA*uK*sin(uK*x.x)*sin(uK*x.y);
+  } else if(uKind==3){
+    z = -uA*uK*cos(uK*x.y);
+  }
+  for(int k=0;k<64;k++){ if(k>=uNM) break; vec4 m=uMd[k]; z+=m.w*cos(m.x*x.x+m.y*x.y+m.z); }
+  o=vec4(z,0.0,0.0,0.0);
+}`;
+const SPLAT = HEAD + `
+uniform sampler2D uZ; uniform vec2 uP; uniform float uR; uniform vec3 uAmt;
+void main(){ vec2 x=vec2(gl_FragCoord.xy); vec2 r=wrapd(x-uP); float g=exp(-dot(r,r)/(uR*uR));
+  float gx=-2.0*r.x/(uR*uR)*g, gy=-2.0*r.y/(uR*uR)*g;
+  vec4 v=texelFetch(uZ,ivec2(x),0); v.r+=uAmt.x*g+(uAmt.z*gx-uAmt.y*gy); o=v; }`;
+const RED0 = HEAD + `
+uniform sampler2D uZ, uP; uniform float uU0;
+vec4 val(ivec2 p){ vec4 z=at(uZ,p);
+  float u=-(at(uZ,p+ivec2(0,1)).b-at(uZ,p+ivec2(0,-1)).b)*0.5+uU0, v=(at(uZ,p+ivec2(1,0)).b-at(uZ,p+ivec2(-1,0)).b)*0.5;
+  if(chi(vec2(p)+0.5)>0.3) return vec4(0.0,abs(z.b),length(vec2(u,v)),abs(at(uP,p).r));
+  return vec4(abs(z.r),abs(z.b),length(vec2(u,v)),abs(at(uP,p).r)); }
+void main(){ ivec2 p=2*ivec2(gl_FragCoord.xy); o=max(max(val(p),val(p+ivec2(1,0))),max(val(p+ivec2(0,1)),val(p+ivec2(1,1)))); }`;
+const RED = `#version 300 es
+precision highp float; out vec4 o; uniform sampler2D uS;
+void main(){ ivec2 p=2*ivec2(gl_FragCoord.xy); ivec2 m=textureSize(uS,0)-1;
+  o=max(max(texelFetch(uS,min(p,m),0),texelFetch(uS,min(p+ivec2(1,0),m),0)),max(texelFetch(uS,min(p+ivec2(0,1),m),0),texelFetch(uS,min(p+ivec2(1,1),m),0))); }`;
+const DYE_HEAD = HEAD + `
+uniform sampler2D uZ; uniform float uU0;
+vec2 velC(ivec2 p){ return vec2(-(at(uZ,p+ivec2(0,1)).b-at(uZ,p+ivec2(0,-1)).b)*0.5+uU0,(at(uZ,p+ivec2(1,0)).b-at(uZ,p+ivec2(-1,0)).b)*0.5); }
+vec2 velB(vec2 uv){ vec2 x=uv*vec2(uN)-0.5; vec2 i0=floor(x); vec2 f=x-i0; ivec2 q=ivec2(i0);
+  return mix(mix(velC(q),velC(q+ivec2(1,0)),f.x), mix(velC(q+ivec2(0,1)),velC(q+ivec2(1,1)),f.x), f.y); }
+vec2 backtrace(vec2 uv, float dt){ vec2 v1=velB(uv); vec2 mid=uv-0.5*dt*v1/vec2(uN); return uv - dt*velB(mid)/vec2(uN); }
+vec3 pal(float t){ return 0.5+0.5*cos(6.28318*(t+vec3(0.0,0.33,0.67))); }
+`;
+const ADVECT = DYE_HEAD + `uniform sampler2D uD; uniform float uDt; void main(){ o=texture(uD,backtrace(vUv,uDt)); }`;
+const MACC = DYE_HEAD + `
+uniform sampler2D uD, uF, uBk; uniform float uDt; uniform int uSmoke; uniform float uFw;
+void main(){
+  vec4 phi=texture(uD,vUv), fw=texture(uF,vUv), bw=texture(uBk,vUv);
+  vec4 r=fw+0.5*(phi-bw);
+  vec2 dsz=vec2(textureSize(uD,0));
+  vec2 b0=floor(backtrace(vUv,uDt)*dsz-0.5);
+  vec4 a=texture(uD,(b0+vec2(0.5,0.5))/dsz), b=texture(uD,(b0+vec2(1.5,0.5))/dsz),
+       c=texture(uD,(b0+vec2(0.5,1.5))/dsz), d=texture(uD,(b0+vec2(1.5,1.5))/dsz);
+  o=clamp(r,min(min(a,b),min(c,d)),max(max(a,b),max(c,d)));
+  if(uSmoke==1){
+    vec2 x=vUv*vec2(uN);
+    if(x.x>float(uN.x)-0.5*uFw || chi(x)>0.5){
+      float yy=x.y/12.0; float line=smoothstep(0.42,0.5,abs(fract(yy)-0.5));
+      vec3 col=mix(vec3(0.05,0.08,0.1), pal(floor(yy)*0.13), line);
+      o=vec4(col,1.0);
+    }
+  }
+}`;
+const DYEINIT = HEAD + `
+uniform float uSeed; uniform int uSmoke;
+vec3 pal(float t){ return 0.5+0.5*cos(6.28318*(t+vec3(0.0,0.33,0.67))); }
+void main(){
+  if(uSmoke==1){ o=vec4(0.05,0.08,0.1,1.0); return; }
+  float band=floor(vUv.y*8.0)/8.0; vec3 col=pal(band*0.85+uSeed);
+  float ax=float(uN.x)/float(uN.y);
+  float ck=mod(floor(vUv.x*16.0*ax)+floor(vUv.y*16.0),2.0); o=vec4(col*(0.55+0.35*ck),1.0); }`;
+const DYESPLAT = HEAD + `
+uniform sampler2D uD; uniform vec2 uP; uniform float uR; uniform vec3 uCol; uniform vec2 uAsp;
+void main(){ vec2 r=vUv-uP; r-=floor(r+0.5); r*=uAsp; float g=exp(-dot(r,r)/(uR*uR)); o=vec4(mix(texture(uD,vUv).rgb,uCol,0.85*g),1.0); }`;
+const DISPLAY = HEAD + `
+uniform sampler2D uZ, uP, uD; uniform int uMode; uniform vec4 uSc; uniform int uCont; uniform float uU0;
+vec3 div(float t){
+  t=clamp(t,-1.0,1.0);
+  vec3 mid=vec3(0.96,0.96,0.95), nm=vec3(0.36,0.62,0.80), n=vec3(0.05,0.20,0.42), pm=vec3(0.93,0.50,0.40), p=vec3(0.45,0.03,0.12);
+  float a=abs(t); vec3 lo= t<0.0 ? nm : pm, hi= t<0.0 ? n : p;
+  return a<0.5 ? mix(mid,lo,a*2.0) : mix(lo,hi,(a-0.5)*2.0);
+}
+vec3 viridis(float t){
+  const vec3 c0=vec3(0.2777,0.0054,0.3341), c1=vec3(0.1051,1.4046,1.3846), c2=vec3(-0.3309,0.2148,0.0951),
+  c3=vec3(-4.6342,-5.7991,-19.3324), c4=vec3(6.2283,14.1799,56.6906), c5=vec3(4.7764,-13.7451,-65.3530), c6=vec3(-5.4355,4.6459,26.3124);
+  return c0+t*(c1+t*(c2+t*(c3+t*(c4+t*(c5+t*c6)))));
+}
+float P(ivec2 p){ return at(uZ,p).b; }
+void main(){
+  ivec2 p=ivec2(vUv*vec2(uN)); vec2 x=vUv*vec2(uN);
+  vec4 z=texture(uZ,vUv);
+  vec3 col;
+  if(uMode==0) col=texture(uD,vUv).rgb;
+  else if(uMode==1) col=div(z.r/uSc.x);
+  else if(uMode==2){ float u=-(P(p+ivec2(0,1))-P(p+ivec2(0,-1)))*0.5+uU0, v=(P(p+ivec2(1,0))-P(p+ivec2(-1,0)))*0.5; col=viridis(clamp(length(vec2(u,v))/uSc.z,0.0,1.0)); }
+  else if(uMode==3) col=div(texture(uP,vUv).r/uSc.w);
+  else col=div(z.b/uSc.y);
+  if(uCont==1){
+    float e=(z.b-uU0*x.y)/(uSc.z*6.0), fw=max(fwidth(e),1e-6);
+    float d=abs(fract(e)-0.5)/fw;
+    col=mix(col,vec3(0.06,0.08,0.1),0.5*(1.0-clamp(d,0.0,1.0)));
+  }
+  float c=chi(x); col=mix(col,vec3(0.55,0.58,0.6),smoothstep(0.3,0.7,c));
+  o=vec4(col,1.0);
+}`;
+
+gl.bindVertexArray(gl.createVertexArray());
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+function sh(type,src){ const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) fatal('Shader compile error: '+gl.getShaderInfoLog(s)); return s; }
+const vso=sh(gl.VERTEX_SHADER,VS);
+function prog(fs){ const p=gl.createProgram(); gl.attachShader(p,vso); gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs)); gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS)) fatal('Link error: '+gl.getProgramInfoLog(p));
+  const L={}; return {p,u:n=>(n in L)?L[n]:(L[n]=gl.getUniformLocation(p,n))}; }
+const PR={fft:prog(FFT),solve:prog(SOLVE),tend:prog(TEND),upd:prog(UPDATE),copyrb:prog(COPYRB),prhs:prog(PRHS),init:prog(INIT),splat:prog(SPLAT),
+  red0:prog(RED0),red:prog(RED),adv:prog(ADVECT),macc:prog(MACC),dyeinit:prog(DYEINIT),dyesplat:prog(DYESPLAT),disp:prog(DISPLAY)};
+
+function target(w,h,ifmt,type,filt){
+  const tex=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filt); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filt);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+  gl.texImage2D(gl.TEXTURE_2D,0,ifmt,w,h,0,gl.RGBA,type,null);
+  const fb=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE) fatal('Float framebuffer not supported.');
+  return {tex,fb,w,h};
+}
+let T={}, pool=[];
+function alloc(){
+  for(const x of pool){ gl.deleteTexture(x.tex); gl.deleteFramebuffer(x.fb); }
+  pool=[]; const mk=(w,h,f)=>{ const t=target(w,h,gl.RGBA32F,gl.FLOAT,f); pool.push(t); return t; };
+  const lf=linF?gl.LINEAR:gl.NEAREST;
+  T.z=mk(NX,NY,lf); T.zs=mk(NX,NY,gl.NEAREST); T.snap=mk(NX,NY,gl.NEAREST); T.pr=mk(NX,NY,lf); T.rhs=mk(NX,NY,gl.NEAREST);
+  T.fa=mk(NX,NY,gl.NEAREST); T.fb=mk(NX,NY,gl.NEAREST);
+  T.F=mk(NX,NY,gl.NEAREST); T.zh=mk(NX,NY,gl.NEAREST); T.Fh=[mk(NX,NY,gl.NEAREST),mk(NX,NY,gl.NEAREST),mk(NX,NY,gl.NEAREST)]; zhOK=false;
+  T.red=[]; let w=NX, h=NY; while(w>1||h>1){ w=Math.max(1,w>>1); h=Math.max(1,h>>1); T.red.push(mk(w,h,gl.NEAREST)); }
+  const dx=Math.min(2*NX,2048), dy=Math.round(dx*NY/NX);
+  T.D=[0,1,2,3].map(()=>{ const t=target(dx,dy,gl.RGBA16F,gl.HALF_FLOAT,gl.LINEAR); pool.push(t); return t; });
+}
+const L_=()=>LESSONS[lesson];
+function cylU(){ const L=L_(); return L.cyl?[L.cyl[0]*NX,L.cyl[1]*NY,L.cyl[2]]:[0,0,0]; }
+function use(pr,t){ gl.useProgram(pr.p); if(t){gl.bindFramebuffer(gl.FRAMEBUFFER,t.fb); gl.viewport(0,0,t.w,t.h);} else {gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,canvas.width,canvas.height);}
+  gl.uniform2i(pr.u('uN'),NX,NY); gl.uniform3f(pr.u('uCyl'),...cylU()); gl.uniform1i(pr.u('uHasCyl'),L_().cyl?1:0); }
+function tx(pr,name,unit,t){ gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(gl.TEXTURE_2D,t.tex); gl.uniform1i(pr.u(name),unit); }
+const tri=()=>gl.drawArrays(gl.TRIANGLES,0,3);
+
+/* ---------- physics ---------- */
+function kf(){ const L=L_(); return L.kn?2*Math.PI*L.kn/NY:0; }
+function Lref(){ const L=L_(); return L.L>0?L.L:1/kf(); }
+const nu=()=>L_().U*Lref()/prm.re;
+const U0=()=>L_().kind===4?L_().U:0;
+const FW=()=>Math.round(0.12*NX);
+let t=0, paused=false, frames=0, nab=0, dt=1, dtH=[1,1], stats=[0.01,1,0.2,0.01], stats0=null;
+/* Adams-Bashforth weights for a step h after steps h1 and h2 (variable-step AB2 and AB3; the usual 3/2, -1/2 and
+   23/12, -16/12, 5/12 when the steps are equal), so the adaptive time step keeps the scheme third order */
+function abW(n,h,h1,h2){ if(n===0) return [1,0,0]; if(n===1){ const r=h/h1; return [1+r/2,-r/2,0]; }
+  const a=h*h*h/3, b=h*h/2;
+  return [(a+(2*h1+h2)*b+h1*(h1+h2)*h)/(h*h1*(h1+h2)), -(a+(h1+h2)*b)/(h*h1*h2), (a+h1*b)/(h*h2*(h1+h2))]; }
+const queue=[];
+function fftRun(src, sign, real, dst){
+  const lg=[Math.log2(NX),Math.log2(NY)], pp=src===T.fa?[T.fb,T.fa]:[T.fa,T.fb], pr=PR.fft; let k=0;
+  for(const horiz of [1,0]) for(let s=1;s<=lg[horiz?0:1];s++){
+    const last=(horiz===0&&s===lg[1]); const d=(last&&dst)?dst:pp[k&1];
+    use(pr,d); tx(pr,'uIn',0,src); gl.uniform1i(pr.u('uSub'),1<<s); gl.uniform1i(pr.u('uHoriz'),horiz);
+    gl.uniform1f(pr.u('uSign'),sign); gl.uniform1i(pr.u('uReal'),(real&&k===0)?1:0); tri(); src=d; k++; }
+  return src;
+}
+function spectral(src, mode, dst, dtv){
+  let s=fftRun(src,-1,true,null);
+  const other = s===T.fa?T.fb:T.fa;
+  const sv=PR.solve; use(sv,other); tx(sv,'uIn',0,s); gl.uniform1f(sv.u('uNu'),nu()); gl.uniform1f(sv.u('uDt'),dtv); gl.uniform1i(sv.u('uMode'),mode); tri();
+  fftRun(other,1,false,dst);
+}
+/* zhOK: T.zh holds the (unnormalized) transform of T.z. Anything that writes T.z outside step() clears it. */
+let zhOK=false;
+function step(){
+  const fl=PR.tend; use(fl,T.F); tx(fl,'uZ',0,T.z);
+  const L=L_(), k=kf();
+  gl.uniform1f(fl.u('uU0'),U0()); gl.uniform1f(fl.u('uFk'),k);
+  gl.uniform1f(fl.u('uFa'),L.kind===3?L.U*nu()*k*k:0);
+  gl.uniform1f(fl.u('uPen'),L.cyl?1/(dt/0.3):0); gl.uniform1f(fl.u('uLam'),L.kind===4?0.05:0); gl.uniform1f(fl.u('uFw'),FW()); tri();
+  fftRun(T.F,-1,true,T.Fh[0]);
+  if(!zhOK){ fftRun(T.z,-1,true,T.zh); zhOK=true; }
+  const c=abW(nab,dt,dtH[0],dtH[1]);
+  const up=PR.upd; use(up,T.zs); tx(up,'uZh',0,T.zh); tx(up,'uF0',1,T.Fh[0]); tx(up,'uF1',2,T.Fh[1]); tx(up,'uF2',3,T.Fh[2]);
+  gl.uniform3f(up.u('uC'),...c); gl.uniform1f(up.u('uDt'),dt); gl.uniform1f(up.u('uNu'),nu()); gl.uniform1f(up.u('uLag1'),dtH[0]); gl.uniform1f(up.u('uLag2'),dtH[0]+dtH[1]); tri();
+  /* z and ψ back to physical space (SOLVE with no further decay normalizes and inverts the Laplacian) */
+  const sv=PR.solve; use(sv,T.fa); tx(sv,'uIn',0,T.zs); gl.uniform1f(sv.u('uNu'),nu()); gl.uniform1f(sv.u('uDt'),0); gl.uniform1i(sv.u('uMode'),0); tri();
+  fftRun(T.fa,1,false,T.z);
+  [T.zh,T.zs]=[T.zs,T.zh];
+  T.Fh=[T.Fh[2],T.Fh[0],T.Fh[1]]; nab++; t+=dt; dtH=[dt,dtH[0]];
+}
+function pressure(){ const pr=PR.prhs; use(pr,T.rhs); tx(pr,'uZ',0,T.z); tri(); spectral(T.rhs,1,T.pr,0); }
+const rb=new Float32Array(4);
+function measure(){
+  let pr=PR.red0; use(pr,T.red[0]); tx(pr,'uZ',0,T.z); tx(pr,'uP',1,T.pr); gl.uniform1f(pr.u('uU0'),U0()); tri();
+  pr=PR.red; for(let i=1;i<T.red.length;i++){ use(pr,T.red[i]); tx(pr,'uS',0,T.red[i-1]); tri(); }
+  gl.bindFramebuffer(gl.FRAMEBUFFER,T.red[T.red.length-1].fb); gl.readPixels(0,0,1,1,gl.RGBA,gl.FLOAT,rb); return [...rb];
+}
+function retune(){ stats=measure(); const umax=Math.max(stats[2],0.02), d=Math.min(0.3/umax,4);
+  dt= nab>0 ? Math.min(d,1.25*dt) : d; }   /* grow the step gently, so the variable-step weights stay well behaved */
+let snapT=0;
+function snapshot(){ const pr=PR.copyrb; use(pr,T.snap); tx(pr,'uIn',0,T.z); tri(); snapT=t; }
+function rewind(){ const pr=PR.copyrb; use(pr,T.z); tx(pr,'uIn',0,T.snap); tri(); t=snapT; nab=0; zhOK=false; queue.length=0; while(wake.length&&wake[wake.length-1].t>snapT) wake.pop(); while(dgSeries.length&&dgSeries[dgSeries.length-1].t>snapT) dgSeries.pop(); dgStale=true; }
+/* seeded generator: every reset of an experiment starts from the same random field, so a change of one knob followed by a reset is a controlled comparison */
+function rng(seed){ let a=seed>>>0; return ()=>{ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }; }
+function randomModes(r){
+  const R=rng(7919*(lesson+1)), out=[];
+  while(out.length<64){
+    const mx=Math.round((R()*2-1)*r.hi*NX/512), my=Math.round((R()*2-1)*r.hi*NY/512);
+    const m=Math.hypot(mx*512/NX,my*512/NY); if(m<r.lo||m>r.hi) continue;
+    out.push([2*Math.PI*mx/NX,2*Math.PI*my/NY,R()*2*Math.PI,1]);
+  }
+  const s=r.rms*Math.sqrt(2/out.length); out.forEach(m=>m[3]=s*(0.5+R())); return out;
+}
+function initState(){
+  const L=L_(), pr=PR.init; use(pr,T.zs);
+  let rnd=L.rnd; if(L.kind===3) rnd={lo:2,hi:12,rms:0.002}; if(L.kind===1) rnd={lo:4,hi:30,rms:0.0005};
+  if(L.kind===4) rnd={lo:6,hi:20,rms:0.0005};
+  const md=rnd?randomModes(rnd):[]; const mb=new Float32Array(256); md.forEach((m,k)=>mb.set(m,4*k));
+  gl.uniform4fv(pr.u('uMd'),mb); gl.uniform1i(pr.u('uNM'),md.length);
+  gl.uniform1i(pr.u('uKind'),L.kind); gl.uniform1f(pr.u('uA'),L.U); gl.uniform1f(pr.u('uDel'),L.L); gl.uniform1f(pr.u('uK'),L.kind===2?2*Math.PI*L.kn/NX:kf());
+  tri(); spectral(T.zs,0,T.z,0); t=0; nab=0; zhOK=false; newDye(); pressure(); retune(); stats0=stats.slice(); wake=[]; snapshot(); dgStale=true;
+}
+/* ---------- wake probe (cylinder): Strouhal number and drag coefficient ---------- */
+/* One small readback per frame of the streamfunction around the cylinder and out to a probe 3 D downstream.
+   The force on the body is the momentum the Brinkman term removes, F = sum of pen chi u over the cells. */
+let wake=[], wbuf=null;
+function wakeSample(){
+  const L=L_(); if(!L.cyl) return;
+  const [cx,cy,R]=cylU(), x0=Math.floor(cx-R-4), y0=Math.floor(cy-R-4), w=Math.ceil(7*R+8), h=Math.ceil(2*R+8);
+  if(!wbuf||wbuf.length!==w*h*4) wbuf=new Float32Array(w*h*4);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,T.z.fb); gl.readPixels(x0,y0,w,h,gl.RGBA,gl.FLOAT,wbuf);
+  const P=(i,j)=>wbuf[4*(j*w+i)+2], U=L.U, pen=0.3/dt; let fx=0, fy=0;
+  for(let j=1;j<h-1;j++) for(let i=1;i<Math.min(w-1,2*R+8);i++){
+    const X=x0+i+0.5, Y=y0+j+0.5, c=0.5-0.5*Math.tanh((Math.hypot(X-cx,Y-cy)-R)/0.8); if(c<1e-4) continue;
+    fx+=pen*c*(-(P(i,j+1)-P(i,j-1))*0.5+U); fy+=pen*c*(P(i+1,j)-P(i-1,j))*0.5; }
+  const pi=Math.round(cx+6*R)-x0, pj=Math.round(cy)-y0, D=2*R, q=0.5*U*U*D;
+  wake.push({t, v:(P(pi+1,pj)-P(pi-1,pj))*0.5, cd:fx/q, cl:fy/q}); if(wake.length>4000) wake.shift();
+}
+function wakeStats(){
+  const L=L_(), D=2*cylU()[2], U=L.U; if(wake.length<20) return null;
+  const n=wake.length, rec=wake.slice(Math.floor(n/2)), m=rec.reduce((a,s)=>a+s.v,0)/rec.length;
+  const sd=Math.sqrt(rec.reduce((a,s)=>a+(s.v-m)**2,0)/rec.length);
+  const cr=[]; for(let i=1;i<n;i++){ const a=wake[i-1].v-m, b=wake[i].v-m; if(a<0&&b>=0) cr.push(wake[i-1].t+(wake[i].t-wake[i-1].t)*a/(a-b)); }
+  /* St only once the shedding is regular: the last seven periods agree to within 3% (std/mean); before that "settling" */
+  const c=cr.slice(-8), ps=c.slice(1).map((x,i)=>x-c[i]), pm=ps.reduce((a,x)=>a+x,0)/Math.max(ps.length,1);
+  const spread=ps.length?Math.sqrt(ps.reduce((a,x)=>a+(x-pm)**2,0)/ps.length)/pm:1;
+  if(sd<0.002*U||c.length<8||spread>0.03){ const l=wake.slice(-50); return {st:null, cd:l.reduce((a,s)=>a+s.cd,0)/l.length, shed:sd>=0.002*U, settling:c.length>=4, spread}; }
+  const per=(c[c.length-1]-c[0])/(c.length-1), win=wake.filter(s=>s.t>=c[0]&&s.t<=c[c.length-1]);
+  return {st:D/(U*per), cd:win.reduce((a,s)=>a+s.cd,0)/win.length, cl:Math.max(...win.map(s=>Math.abs(s.cl))), n:c.length-1, shed:true, spread};
+}
+function newDye(){ const pr=PR.dyeinit; use(pr,T.D[0]); gl.uniform1f(pr.u('uSeed'),Math.random()); gl.uniform1i(pr.u('uSmoke'),L_().smoke?1:0); tri(); }
+function advPass(src,dst,d){ const pr=PR.adv; use(pr,dst); tx(pr,'uZ',0,T.z); tx(pr,'uD',1,src); gl.uniform1f(pr.u('uU0'),U0()); gl.uniform1f(pr.u('uDt'),d); tri(); }
+function advect(d){
+  advPass(T.D[0],T.D[1],d); advPass(T.D[1],T.D[2],-d);
+  const pr=PR.macc; use(pr,T.D[3]); tx(pr,'uZ',0,T.z); tx(pr,'uD',1,T.D[0]); tx(pr,'uF',2,T.D[1]); tx(pr,'uBk',3,T.D[2]);
+  gl.uniform1f(pr.u('uU0'),U0()); gl.uniform1f(pr.u('uDt'),d); gl.uniform1i(pr.u('uSmoke'),L_().smoke?1:0); gl.uniform1f(pr.u('uFw'),FW()); tri();
+  const x=T.D[0]; T.D[0]=T.D[3]; T.D[3]=x;
+}
+function splat(x,y,r,a,du,dv){ const pr=PR.splat; use(pr,T.zs); tx(pr,'uZ',0,T.z);
+  gl.uniform2f(pr.u('uP'),x,y); gl.uniform1f(pr.u('uR'),r); gl.uniform3f(pr.u('uAmt'),a,du,dv); tri();
+  /* the AB history is kept across a cursor splat: it changes the state, not the right-hand side */
+  spectral(T.zs,0,T.z,0); zhOK=false; }
+function dyeSplat(x,y,r,col){ const pr=PR.dyesplat; use(pr,T.D[1]); tx(pr,'uD',0,T.D[0]);
+  gl.uniform2f(pr.u('uP'),x/NX,y/NY); gl.uniform2f(pr.u('uAsp'),NX/NY,1); gl.uniform1f(pr.u('uR'),r/NY); gl.uniform3f(pr.u('uCol'),...col); tri();
+  const s=T.D[0]; T.D[0]=T.D[1]; T.D[1]=s; }
+let dispSc=[1,1,1,1];   /* color scales of the last frame, for the colorbar */
+function render(){ const pr=PR.disp; use(pr,null); tx(pr,'uZ',0,T.z); tx(pr,'uP',1,T.pr); tx(pr,'uD',2,T.D[0]);
+  const r=prm.range, s=(L_().kind===2&&stats0)?stats0:stats;   /* Taylor-Green: hold the starting color scale so the decay shows */
+  dispSc=[Math.max(s[0],1e-7)*0.5*r,Math.max(s[1],1e-7)*0.8*r,Math.max(s[2],1e-7)*0.95*r,Math.max(s[3],1e-9)*0.5*r]; gl.uniform4f(pr.u('uSc'),...dispSc);
+  gl.uniform1i(pr.u('uMode'),prm.disp); gl.uniform1i(pr.u('uCont'),prm.contours?1:0); gl.uniform1f(pr.u('uU0'),U0()); tri(); }
+
+/* ---------- cursor ---------- */
+let ptr=null;
+function cellPos(e){ const r=canvas.getBoundingClientRect(); return [(e.clientX-r.left)/r.width*NX,(1-(e.clientY-r.top)/r.height)*NY]; }
+const hue=()=>{ const h=Math.random(); return [0,0.33,0.67].map(o=>0.5+0.5*Math.cos(6.28318*(h+o))); };
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+/* only the first pointer forces the fluid; a second finger is ignored */
+canvas.addEventListener('pointerdown',e=>{ if(ptr&&ptr.id!==e.pointerId) return; canvas.setPointerCapture(e.pointerId); ptr={id:e.pointerId,last:cellPos(e),moved:0,neg:e.button===2||e.shiftKey,col:hue()}; });
+canvas.addEventListener('pointermove',e=>{ if(!ptr||e.pointerId!==ptr.id) return; const p=cellPos(e); let dx=p[0]-ptr.last[0], dy=p[1]-ptr.last[1];
+  if(Math.abs(dx)>NX/2) dx-=Math.sign(dx)*NX; if(Math.abs(dy)>NY/2) dy-=Math.sign(dy)*NY;
+  ptr.moved+=Math.hypot(dx,dy);
+  if(ptr.moved>2){ let du=dx*0.01*prm.stir, dv=dy*0.01*prm.stir; const m=Math.hypot(du,dv), cap=0.15*Math.min(prm.stir,1.5);
+    if(m>cap){du*=cap/m;dv*=cap/m;} queue.push({k:'push',x:p[0],y:p[1],du,dv,col:ptr.col}); }
+  ptr.last=p; });
+const up=e=>{ if(!ptr||e.pointerId!==ptr.id) return; if(ptr.moved<=2){ const p=ptr.last; queue.push({k:'v',x:p[0],y:p[1],a:(ptr.neg?1:-1)*prm.amp,col:ptr.col}); } ptr=null; };
+canvas.addEventListener('pointerup',up); canvas.addEventListener('pointercancel',up);
+function applyQueue(){ if(queue.length) dgStale=true; let any=false; while(queue.length){ const q=queue.shift(); any=true;
+  if(q.k==='push'){ splat(q.x,q.y,prm.brush,0,q.du,q.dv); dyeSplat(q.x,q.y,prm.brush*0.6,q.col); }
+  else { splat(q.x,q.y,prm.brush,q.a,0,0); dyeSplat(q.x,q.y,prm.brush*0.8,q.col); } }
+  if(any) retune(); }
+
+/* ---------- UI ---------- */
+const reFromS=s=>Math.round(10**(s/1000*5)*100)/100, sFromRe=r=>1000*Math.log10(r)/5;
+const fmtRe=r=>r>=1000?Math.round(r).toLocaleString('en-US'):String(+r.toPrecision(3));
+const sl={
+  steps:{m:s=>Math.round(s),i:v=>v,f:v=>`${v} steps per frame`},
+  range:{m:s=>s,i:v=>v,f:v=>'×'+v.toFixed(2)},
+  amp:{m:s=>s,i:v=>v,f:v=>v.toFixed(3)},
+  brush:{m:s=>s,i:v=>v,f:v=>`${v} cells`},
+  stir:{m:s=>s,i:v=>v,f:v=>'×'+v.toFixed(2)},
+};
+for(const [k,s] of Object.entries(sl)){ const el=$('s_'+k); el.addEventListener('input',()=>{ prm[k]=s.m(+el.value); $('v_'+k).textContent=s.f(prm[k]); }); }
+$('s_re').addEventListener('input',e=>{ prm.re=reFromS(+e.target.value); $('v_re').textContent=fmtRe(prm.re); readouts(); });
+function setRe(r){ prm.re=r; $('s_re').value=sFromRe(r); $('v_re').textContent=fmtRe(r); readouts(); }
+function syncUI(){ for(const [k,s] of Object.entries(sl)){ $('s_'+k).value=s.i(prm[k]); $('v_'+k).textContent=s.f(prm[k]); }
+  setRe(prm.re); $('disp').value=prm.disp; $('contours').checked=prm.contours;
+  const L=L_(); $('redef').textContent=`Re = U L / ν, with ${L.Ldef}. Moving the slider changes ν.`;
+  $('chips').innerHTML=L.chips.map(r=>`<button data-re="${r}">Re ${fmtRe(r)}</button>`).join(''); }
+$('chips').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; setRe(+b.dataset.re); reset(); });
+function loadLesson(i){
+  lesson=(i+LESSONS.length)%LESSONS.length; const L=L_();
+  Object.assign(prm,L.p); [NX,NY]=L.grid;
+  $('preset').value=lesson; $('lnum').textContent=`Experiment ${lesson+1} of ${LESSONS.length}`;
+  $('ltitle').textContent=L.t; uiCard(L);
+  syncUI(); alloc(); reset(); uiStart(L);
+}
+$('preset').innerHTML=LESSONS.map((L,i)=>`<option value="${i}">${i+1}. ${L.t}</option>`).join('');
+$('preset').addEventListener('change',e=>loadLesson(+e.target.value));
+$('prev').addEventListener('click',()=>loadLesson(lesson-1));
+$('next').addEventListener('click',()=>loadLesson(lesson+1));
+$('disp').addEventListener('change',e=>{ prm.disp=+e.target.value; });
+$('contours').addEventListener('change',e=>prm.contours=e.target.checked);
+const pauseBtn=$('b_pause');
+function setPause(v){ paused=v; pauseBtn.textContent=v?'Run':'Pause'; uiPaused(v); }
+pauseBtn.addEventListener('click',()=>setPause(!paused));
+$('b_reset').addEventListener('click',()=>reset());
+$('b_dye').addEventListener('click',newDye);
+
+function readouts(){
+  const L=L_(), n=nu(), Lr=Lref();
+  const rows=[
+    ['Reynolds number Re = UL/ν', fmtRe(prm.re)],
+    ['Velocity scale U', `${L.U} cells per time unit`],
+    ['Length scale L', `${Lr.toFixed(1)} cells`],
+    ['Viscosity ν', `${+n.toPrecision(3)} cells² per time unit`],
+    ['Viscous time L²/ν vs advective time L/U', `${fmtRe(Lr*Lr/n)} vs ${fmtRe(Lr/L.U)} (ratio = Re)`],
+    ['Grid Reynolds number UΔx/ν', `${+(L.U/n).toPrecision(3)}`],
+  ];
+  if(L.kind===4) rows.push(['Boundary layer ≈ D/√Re', `${(Lr/Math.sqrt(prm.re)).toFixed(1)} cells${Lr/Math.sqrt(prm.re)<2?' (under-resolved: the grid sets it)':''}`]);
+  else rows.push(['Smallest viscous scale ≈ L/√Re', `${(Lr/Math.sqrt(prm.re)).toFixed(1)} cells${Lr/Math.sqrt(prm.re)<2?' (under-resolved: the grid sets it)':''}`]);
+  if(L.cyl){ const w=wakeStats(), Re=prm.re, ref=Re>=49&&Re<=180?`; Williamson's fit gives ${(-3.3265/Re+0.1816+1.6e-4*Re).toFixed(3)}`:'';
+    rows.push(['Strouhal number St = fD/U (probe 3D behind)', !w?'measuring…':w.st?`${w.st.toFixed(3)} (over the last ${w.n} cycles${ref})`:w.settling?`settling… (shown once the last 7 periods agree to within 3%; now ${(100*w.spread).toFixed(0)}%)`:w.shed?'shedding is starting…':'no shedding yet (steady wake)']);
+    rows.push(['Drag coefficient C_D = F/(½ U² D)', !w?'measuring…':`${w.cd.toFixed(2)}${w.st?`, lift amplitude C_L ≈ ${w.cl.toFixed(2)}`:''} (for comparison, an unbounded cylinder at Re = 100 has about 1.35; this channel is only ${(NY/(2*cylU()[2])).toFixed(0)} D wide and the body edge is soft, so the model gives about 1.7 there)`]); }
+  rows.push(['Time step (adaptive)', dt.toFixed(2)]);
+  rows.push(['Domain', `${NX} × ${NY} cells, periodic`]);
+  $('ro').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+}
+let hudLast='';
+function hud(fps){
+  const L=L_(), tu=t*L.U/Lref();
+  const h=`Re = <b>${fmtRe(prm.re)}</b>  ·  t = <b>${tu.toFixed(1)}</b> L/U<br>${NX}×${NY}  ·  ${fps} fps${paused?'  ·  paused':''}`; if(h!==hudLast){ $('hud').innerHTML=h; hudLast=h; }
+}
+/* colorbar for the current display: the capture module draws it on screen and into saved pictures and videos */
+function cbarSpec(){ const d=prm.disp, s=dispSc, U=L_().U, L=Lref(), n=v=>String(+v.toPrecision(2));
+  if(d===1) return {map:'div',name:'Vorticity ζ, in units of U/L',lo:`−${n(s[0]*L/U)}`,mid:'0',hi:`+${n(s[0]*L/U)}`,neg:'clockwise',pos:'counterclockwise'};
+  if(d===2) return {map:'viridis',name:'Speed, in units of U',lo:'0',hi:n(s[2]/U)};
+  if(d===3) return {map:'div',name:'Pressure, in units of U²',lo:`−${n(s[3]/(U*U))}`,mid:'0',hi:`+${n(s[3]/(U*U))}`,neg:'low',pos:'high'};
+  if(d===4) return {map:'div',name:'Streamfunction ψ, in units of U L',lo:`−${n(s[1]/(U*L))}`,mid:'0',hi:`+${n(s[1]/(U*L))}`};
+  return null; }
+/* scale bar and cursor readout (shared UI): the field's width in units of L, and ζ and the speed under the cursor */
+function scaleSpec(){ return {w:NX/Lref(),unit:'L'}; }
+function probe(fx,fy){ const i=Math.max(1,Math.min(NX-2,Math.floor(fx*NX))), j=Math.max(1,Math.min(NY-2,Math.floor(fy*NY))), b=uiRead(T.z.fb,i-1,j-1,3,3), U=L_().U, L=Lref();
+  const q=(dx,dy)=>4*((dy+1)*3+dx+1), u=U0()-(b[q(0,1)+2]-b[q(0,-1)+2])/2, v=(b[q(1,0)+2]-b[q(-1,0)+2])/2, z=b[q(0,0)]*L/U;
+  return `ζ = ${(z<0?'−':'+')+Math.abs(z).toPrecision(2)} U/L  ·  speed ${(Math.hypot(u,v)/U).toFixed(2)} U`; }
+/* settings an address can carry: ns2d.html#lesson=5&re=1600 */
+const hashParams={ re:v=>{ const r=+v; if(!(r>=1&&r<=1e5)) return false; setRe(r); reset(); } };
+uiTypeIn($('v_re'),'Reynolds number',v=>+v,r=>{ if(!(r>=1&&r<=1e5)){ flash('Type a Reynolds number between 1 and 100,000.'); return; } setRe(r); reset(); flash(`Re = ${fmtRe(r)}; the run starts over.`); },()=>String(prm.re));
+let msgT=0; function flash(m){ const e=$('msg'); e.textContent=m; e.style.display='block'; clearTimeout(msgT); msgT=setTimeout(()=>e.style.display='none',4000); }
+function reset(){ uiFold(); DG.reset(); initState(); readouts(); diag(); }
+
+/* ---------- loop ---------- */
+let lastKey='';
+function resize(){ const a=NX/NY, [cw,ch]=uiFit(a);
+  const key=cw+'x'+ch; if(key===lastKey) return; lastKey=key;
+  canvas.style.width=cw+'px'; canvas.style.height=ch+'px';
+  const d=Math.min(devicePixelRatio||1,2); canvas.width=Math.round(cw*d); canvas.height=Math.round(ch*d); }
+let lastRewind=-1e9, tPrev=performance.now(), fps=0, acc=0, cnt=0;
+function frame(now){
+  if(lost) return;
+  resize(); applyQueue();
+  if(!paused){ const t0=t; for(let k=0;k<prm.steps;k++) step(); advect(t-t0); wakeSample(); }
+  if(prm.disp===3) pressure();
+  render(); CAP.after();
+  if(++frames%10===0){
+    retune();
+    const ok=stats.every(Number.isFinite)&&stats[2]<3;
+    if(ok){ if(frames%120===0) snapshot(); readouts(); }
+    else if(performance.now()-lastRewind>3000){ lastRewind=performance.now(); rewind(); retune(); flash('Went unstable, rewound a few seconds.'); }
+    else { reset(); flash('Still unstable, so the experiment was reset.'); }
+  }
+  if(frames%30===5&&(!paused||dgStale)) diag();
+  acc+=now-tPrev; tPrev=now; cnt++; if(acc>500){ fps=Math.round(1000*cnt/acc); acc=0; cnt=0; }
+  hud(fps);
+  requestAnimationFrame(frame);
+}
+/* ---------- diagnostics: energy spectrum and energy over time ---------- */
+const dgSeries=[];
+const DG={
+  /* in-place iterative radix-2 complex FFT on n strided samples */
+  fft(re,im,n,off,st){
+    for(let i=1,j=0;i<n;i++){ let bit=n>>1; for(;j&bit;bit>>=1) j^=bit; j^=bit;
+      if(i<j){ const a=off+i*st, b=off+j*st; let x=re[a]; re[a]=re[b]; re[b]=x; x=im[a]; im[a]=im[b]; im[b]=x; } }
+    for(let len=2;len<=n;len<<=1){ const h=len>>1, ang=-2*Math.PI/len, wr=Math.cos(ang), wi=Math.sin(ang);
+      for(let i=0;i<n;i+=len){ let cr=1, ci=0;
+        for(let j=0;j<h;j++){ const a=off+(i+j)*st, b=a+h*st;
+          const xr=re[b]*cr-im[b]*ci, xi=re[b]*ci+im[b]*cr; re[b]=re[a]-xr; im[b]=im[a]-xi; re[a]+=xr; im[a]+=xi;
+          const tt=cr*wr-ci*wi; ci=cr*wi+ci*wr; cr=tt; } } }
+  },
+  /* 2D FFT: rows in place, then columns as contiguous rows of a transposed scratch copy (cache friendly) */
+  fft2(re,im,nx,ny){ for(let y=0;y<ny;y++) DG.fft(re,im,nx,y*nx,1);
+    const n=nx*ny; if(!DG.tr||DG.tr.length!==n){ DG.tr=new Float64Array(n); DG.ti=new Float64Array(n); } const tr=DG.tr, ti=DG.ti;
+    for(let y=0;y<ny;y++) for(let x=0;x<nx;x++){ const a=y*nx+x, b=x*ny+y; tr[b]=re[a]; ti[b]=im[a]; }
+    for(let x=0;x<nx;x++) DG.fft(tr,ti,ny,x*ny,1);
+    for(let y=0;y<ny;y++) for(let x=0;x<nx;x++){ const a=y*nx+x, b=x*ny+y; re[a]=tr[b]; im[a]=ti[b]; } },
+  /* power-of-two block size that brings the longer side down to at most 256 cells for the spectrum */
+  dsFor(nx,ny){ let d=1; while(Math.max(nx,ny)/d>256) d*=2; return d; },
+  /* reusable zeroed scratch arrays */
+  buf(name,n){ let b=DG['_'+name]; if(!b||b.length!==n) b=DG['_'+name]=new Float64Array(n); else b.fill(0); return b; },
+  /* cached shell index table for an nx by ny grid */
+  shells(nx,ny){ const key=nx+'x'+ny; if(DG._shK===key) return DG._sh; const s=new Int32Array(nx*ny);
+    for(let my=0;my<ny;my++) for(let mx=0;mx<nx;mx++) s[my*nx+mx]=DG.shell(mx,my,nx,ny); DG._shK=key; DG._sh=s; return s; },
+  /* cached 2-2cos(2 pi m/n) table (squared wavenumber of the discrete Laplacian) */
+  lap(n){ const k='_lap'+n; if(DG[k]) return DG[k]; const c=new Float64Array(n); for(let m=0;m<n;m++) c[m]=2-2*Math.cos(2*Math.PI*m/n); return DG[k]=c; },
+  /* add a sample to the time series: drop samples with a non-finite number, drop samples from the future after a
+     rewind, and replace (rather than append) a sample taken at the same time */
+  push(s){ for(const k in s) if(typeof s[k]==='number'&&!Number.isFinite(s[k])) return false;
+    while(dgSeries.length&&dgSeries[dgSeries.length-1].t>s.t) dgSeries.pop();
+    const n=dgSeries.length; if(n&&dgSeries[n-1].t===s.t) dgSeries[n-1]=s; else dgSeries.push(s);
+    if(dgSeries.length>800) dgSeries.shift(); return true; },
+  /* previous runs: Reset keeps the finished run's time series (for the same experiment), up to two, drawn grey under
+     the new one and tagged with the settings that differ from the new run (the page's dgSettings() lists them).
+     A run much shorter than the newest kept one (a quick second Reset to fix another knob) is not kept. */
+  ghosts:[], runLesson:-1, runSet:null,
+  dur(d){ return d.length?d[d.length-1].t-d[0].t:0; },
+  settings(){ try{ return typeof dgSettings==='function'?dgSettings():[]; }catch(e){ return []; } },
+  reset(){ const g0=DG.ghosts[0], same=g0&&g0.lesson===DG.runLesson;
+    if(dgSeries.length>=3&&(!same||DG.dur(dgSeries)>0.25*DG.dur(g0.data))) DG.ghosts.unshift({data:dgSeries.slice(),lesson:DG.runLesson,set:DG.runSet||[]});
+    DG.runLesson=lesson; DG.runSet=DG.settings(); DG.ghosts=DG.ghosts.filter(g=>g.lesson===lesson).slice(0,2); dgSeries.length=0; },
+  /* what differs between a kept run and the run now: "prev: Re 100" */
+  tag(g,i){ const now=new Map(DG.runSet||[]), d=(g.set||[]).filter(([k,v])=>now.has(k)&&now.get(k)!==v).map(([k,v])=>k+' '+v);
+    return (i?'older':'prev')+(d.length?': '+d.join(', '):' (same settings)'); },
+  ghostOn(){ return DG.ghosts.length>0&&DG.ghosts[0].lesson===lesson; },
+  ghostNote(name){ if(!DG.ghostOn()) return ''; const n=DG.ghosts.length;
+    return ` Grey lines: the ${n>1?'two runs':'run'} before your last Reset (${DG.ghosts.map((g,i)=>DG.tag(g,i)).join('; ')}), every curve in the same line style, so you can change a setting, reset and compare.`; },
+  /* wavenumber shell, in cycles per length of the longer side */
+  shell(mx,my,nx,ny){ const a=mx<nx/2?mx:mx-nx, b=my<ny/2?my:my-ny, L=Math.max(nx,ny); return Math.round(L*Math.hypot(a/nx,b/ny)); },
+  hann(i,n){ return 0.5-0.5*Math.cos(2*Math.PI*(i+0.5)/n); },
+  /* text color, read from the page at most a few times a second; chart type size (larger in projector mode) */
+  ink(){ const n=performance.now(); if(!DG._ink||n-DG._inkT>250){ DG._ink=getComputedStyle(document.body).color; DG._bg=getComputedStyle(document.body).backgroundColor; DG._inkT=n; } return DG._ink; },
+  fs(){ return document.documentElement.classList.contains('big')?16:11; },
+  ctx(id){ const c=document.getElementById(id); if(!c) return null; const r=c.getBoundingClientRect(); if(r.width<10) return null;
+    const d=Math.min(devicePixelRatio||1,2);
+    if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){ c.width=Math.round(r.width*d); c.height=Math.round(r.height*d); }
+    const g=c.getContext('2d'); g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,r.width,r.height); DG.font(g); return [g,r.width,r.height]; },
+  font(g,w=''){ g.font=`${w}${DG.fs()}px IBM Plex Mono, monospace`; g.fillStyle=DG.ink(); g.textAlign='left'; g.textBaseline='alphabetic'; },
+  /* "nice" tick values between a and b (about n of them) */
+  ticks(a,b,n=4){ if(!(b>a)) return [a]; const s=(b-a)/n, p=10**Math.floor(Math.log10(s)), m=[1,2,5,10].find(m=>m*p>=s*0.999)*p, out=[];
+    for(let v=Math.ceil(a/m-1e-9)*m; v<=b+1e-9*m; v+=m) out.push(+v.toPrecision(12)); return out; },
+  fmt(v){ const a=Math.abs(v); return a===0?'0':a>=1e4||a<1e-3?v.toExponential(1).replace('e','×10^').replace('+',''):String(+v.toPrecision(4)); },
+  /* text with a halo in the chart background, kept inside [x0, x1] */
+  lab(g,s,x,y,x0=0,x1=1e9,al='left'){ const w=g.measureText(s).width; let L=al==='right'?x-w:al==='center'?x-w/2:x; L=Math.max(x0,Math.min(L,x1-w));
+    g.save(); g.textAlign='left'; g.lineWidth=3; g.lineJoin='round'; g.strokeStyle=DG._bg||'#000'; g.globalAlpha=0.9; g.strokeText(s,L,y); g.restore(); g.textAlign='left'; g.fillText(s,L,y); },
+  frame(g,W,H,pad,top,right,bot){ g.strokeStyle=DG.ink(); g.globalAlpha=0.5; g.lineWidth=1; g.beginPath(); g.moveTo(pad,top); g.lineTo(pad,H-bot); g.lineTo(W-right,H-bot); g.stroke(); g.globalAlpha=1; },
+  grid(g,x0,y0,x1,y1,xs,ys){ g.save(); g.strokeStyle=DG.ink(); g.globalAlpha=0.13; g.lineWidth=1; g.beginPath();
+    for(const X of xs){ g.moveTo(Math.round(X)+0.5,y0); g.lineTo(Math.round(X)+0.5,y1); } for(const Y of ys){ g.moveTo(x0,Math.round(Y)+0.5); g.lineTo(x1,Math.round(Y)+0.5); } g.stroke(); g.restore(); },
+  sup(n){ const S={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'}; return '10'+String(n).replace('−','-').split('').map(c=>S[c]||'').join(''); },
+  /* names written at the right end of each time series, so the curves do not depend on color alone */
+  names:{TE:'total',KE:'KE',PE:'PE',KE1:'KE₁',KE2:'KE₂',E:'E',Z:'Z'},
+  /* hover crosshair, guesses and copy buttons: each chart remembers how to redraw itself */
+  redraw:{}, hov:{}, guess:{}, csv:{}, onclick:{},
+  hook(id){ const c=document.getElementById(id); if(!c||c._dg) return; c._dg=true;
+    c.addEventListener('pointermove',e=>{ const r=c.getBoundingClientRect(); DG.hov[id]=e.clientX-r.left; if(DG.redraw[id]) DG.redraw[id](); });
+    c.addEventListener('pointerleave',()=>{ delete DG.hov[id]; if(DG.redraw[id]) DG.redraw[id](); });
+    c.addEventListener('click',e=>{ const f=DG.onclick[id]; if(f){ const r=c.getBoundingClientRect(); f(e.clientX-r.left); if(DG.redraw[id]) DG.redraw[id](); } });
+    /* a "Copy data (CSV)" button after the chart's legend */
+    const leg=c.parentNode.nextElementSibling, b=document.createElement('button'); b.type='button'; b.className='dgcopy'; b.textContent='Copy data (CSV)';
+    b.title='Copy the numbers behind this chart, as comma-separated values for a spreadsheet';
+    b.addEventListener('click',()=>DG.copy(DG.csv[id]?DG.csv[id]():'',b)); (leg&&leg.classList.contains('legend')?leg:c.parentNode).after(b); },
+  copy(txt,b){ const ok=()=>{ const o=b.textContent; b.textContent='Copied'; setTimeout(()=>{ b.textContent=o; },1500); };
+    const old=()=>{ const ta=document.createElement('textarea'); ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0'; document.body.append(ta); ta.select();
+      let r=false; try{ r=document.execCommand('copy'); }catch(e){} ta.remove(); if(r) ok(); else flash('Copying is blocked here; select the numbers from a saved file instead.'); };
+    if(!txt){ flash('No data yet: run the model first.'); return; }
+    if(navigator.clipboard&&window.isSecureContext) navigator.clipboard.writeText(txt).then(ok,old); else old(); },
+  /* log-log spectrum: curves [{E, color, dash, name}], o = {kmax, guides:[[slope,label]], mark:{k,label}, shade:k (grey from k on), k0}
+     returns what it drew: {mark:true|false} */
+  spec(id,curves,o){
+    DG.hook(id); DG.redraw[id]=()=>DG.spec(id,curves,o);
+    DG.csv[id]=()=>{ const km=Math.max(2,o.kmax); const rows=['k,'+curves.map((c,i)=>c.name||('E'+(i+1))).join(',')];
+      for(let k=1;k<=km;k++) rows.push(k+','+curves.map(c=>c.E[k]>0?c.E[k].toPrecision(6):'').join(',')); return rows.join('\n'); };
+    const out={mark:false}, c=DG.ctx(id); if(!c) return out; const [g,W,H]=c, f=DG.fs()/11, kmax=Math.max(2,o.kmax);
+    const pad=Math.round(40*f), pb=Math.round(32*f), top=Math.round(6*f), right=8;
+    let lo=Infinity, hi=-Infinity;
+    for(const cv of curves) for(let k=1;k<=kmax;k++){ const e=cv.E[k]; if(e>0){ if(e<lo) lo=e; if(e>hi) hi=e; } }
+    const lx=k=>pad+(W-pad-right)*Math.log(k)/Math.log(kmax);
+    /* x ticks: 1, 2, 5, 10, 20, 50 ... with labels on the powers of ten (and 2 and 5 when there is room) */
+    const xt=[]; for(let d=1;d<=kmax;d*=10) for(const m of [1,2,5]) if(m*d<=kmax) xt.push(m*d);
+    const room=(W-pad-right)/Math.log10(kmax)>110*f;
+    DG.frame(g,W,H,pad,top,right,pb);
+    if(o.shade&&o.shade<kmax){ g.save(); g.fillStyle='rgba(147,170,176,0.15)'; g.fillRect(lx(o.shade),top,W-right-lx(o.shade),H-pb-top); g.restore(); }
+    for(const k of xt){ const X=lx(k), p10=Math.log10(k)%1===0; if(p10||room){ g.textAlign='center'; g.fillText(String(k),Math.max(pad+6,Math.min(X,W-right-8)),H-pb+13*f); } }
+    g.textAlign='center'; g.globalAlpha=0.8; g.fillText(o.xlab||'k (cycles per domain)',(W+pad-right)/2,H-3); g.globalAlpha=1; g.textAlign='left';
+    if(!(hi>0)){ DG.grid(g,pad,top,W-right,H-pb,xt.map(lx),[]); g.globalAlpha=0.7; g.fillText('Run the model to fill this chart',pad+10,H/2); g.globalAlpha=1; return out; }
+    /* at most 8 decades; anything below the floor is left out (the line breaks) rather than drawn along the bottom */
+    const tp=Math.log10(hi)+0.4, bot=Math.max(Math.log10(lo),tp-8);
+    const ly=e=>top+(H-pb-top)*(tp-Math.log10(Math.max(e,10**bot)))/(tp-bot);
+    const d0=Math.ceil(bot), d1=Math.floor(tp), step=Math.max(1,Math.ceil((d1-d0+1)*18*f/(H-pb-top))), yd=[];
+    for(let d=d1;d>=d0;d--) yd.push(d);
+    DG.grid(g,pad,top,W-right,H-pb,xt.map(lx),yd.map(d=>ly(10**d)));
+    g.textAlign='right'; g.textBaseline='middle';
+    for(const d of yd) if((d1-d)%step===0) g.fillText(DG.sup(d),pad-4,ly(10**d));
+    g.textAlign='left'; g.textBaseline='alphabetic'; g.globalAlpha=0.8; g.fillText(o.ylab||'E(k)',pad+5,top+12*f); g.globalAlpha=1;
+    const ref=curves[0].E; let k0=o.k0||3; while(k0<kmax&&!(ref[k0]>0)) k0++;
+    const e0=ref[k0]||hi;
+    g.save(); g.beginPath(); g.rect(pad,top-2,W-pad-right,H-pb-top+2); g.clip();
+    const labs=[];
+    for(const [p,lab] of (o.guides||[])){
+      /* run the guide until it leaves the plotted range, then label its end */
+      let k1=kmax*0.6; const floor=10**(bot+0.3); if(e0*2*Math.pow(k1/k0,p)<floor) k1=k0*Math.pow(floor/(e0*2),1/p);
+      k1=Math.max(k1,k0*1.5);
+      const y1=ly(e0*2*Math.pow(k1/k0,p));
+      g.setLineDash([4,4]); g.strokeStyle=DG.ink(); g.globalAlpha=0.5; g.beginPath(); g.moveTo(lx(k0),ly(e0*2)); g.lineTo(lx(k1),y1); g.stroke(); g.setLineDash([]); g.globalAlpha=1;
+      labs.push([lab,lx(k1)+4,Math.max(top+10*f,Math.min(y1+4*f,H-pb-4))]); }
+    if(o.mark&&o.mark.k>1&&o.mark.k<kmax){ out.mark=true; const X=lx(o.mark.k); g.setLineDash([2,3]); g.strokeStyle='#5aa9e6'; g.lineWidth=1.5; g.beginPath(); g.moveTo(X,top); g.lineTo(X,H-pb); g.stroke(); g.setLineDash([]); g.lineWidth=1; }
+    for(const cv of curves){ g.strokeStyle=cv.color; g.lineWidth=cv.width||2; g.setLineDash(cv.dash||[]); g.beginPath(); let on=false;
+      for(let k=1;k<=kmax;k++){ const e=cv.E[k]; if(!(e>=10**bot)){ on=false; continue; } const X=lx(k), Y=ly(e); on?g.lineTo(X,Y):g.moveTo(X,Y); on=true; }
+      g.stroke(); g.setLineDash([]); }
+    g.restore();
+    /* labels last, with a halo, so they read over the data and stay inside the plot */
+    g.globalAlpha=0.9; for(const [s,x,y] of labs) DG.lab(g,s,x,y,pad+2,W-right-2); g.globalAlpha=1;
+    if(out.mark){ g.fillStyle='#5aa9e6'; DG.lab(g,o.mark.label,lx(o.mark.k)+4,top+24*f,pad+2,W-right-2); g.fillStyle=DG.ink(); }
+    /* hover: k and E(k) of each curve */
+    const hx=DG.hov[id]; if(hx!=null&&hx>=pad&&hx<=W-right){ const k=Math.max(1,Math.min(kmax,Math.round(Math.exp((hx-pad)/(W-pad-right)*Math.log(kmax)))));
+      const X=lx(k); g.save(); g.strokeStyle=DG.ink(); g.globalAlpha=0.6; g.beginPath(); g.moveTo(X,top); g.lineTo(X,H-pb); g.stroke(); g.restore();
+      const txt='k = '+k+'  '+curves.map(c=>(c.name?c.name+' ':'E ')+(c.E[k]>0?c.E[k].toExponential(2):'–')).join('  ');
+      DG.lab(g,txt,X+6,top+12*f+(o.ylab===''?0:14*f),pad+2,W-right-2); }
+    return out;
+  },
+  /* time series: data [{t, key: value}], keys [{key, color, dash, label}], o = {xs, xlab, norm:'each'|'common'|'abs',
+     ymax (abs), xr:[t0,t1] fixed range in axis units, refs:[{x,y,label}], hl:[{y,label}], guess:'label' (click to mark),
+     ghost:false to leave previous runs out, title (top line)}. Samples with first:true break the lines. */
+  lines(id,data,keys,o){
+    DG.hook(id); DG.redraw[id]=()=>DG.lines(id,data,keys,o);
+    const kname=k=>k.label||DG.names[k.key]||k.key;
+    DG.csv[id]=()=>{ const rows=[`run,${o.xlab.replace(/,/g,'')},`+keys.map(kname).join(',')], runs=[['now',data]].concat(o.ghost===false||!DG.ghostOn()?[]:DG.ghosts.map((g,i)=>[DG.tag(g,i).replace(/,/g,';'),g.data]));
+      for(const [n,d] of runs) for(const s of d) if(Number.isFinite(s.t)) rows.push(`"${n}",${+(s.t*o.xs).toPrecision(6)},`+keys.map(k=>Number.isFinite(s[k.key])?+s[k.key].toPrecision(6):'').join(','));
+      return rows.length>1?rows.join('\n'):''; };
+    if(o.guess) DG.onclick[id]=X=>{ const m=DG._map&&DG._map[id]; if(!m) return; const v=m.x0+(X-m.pad)/(m.w)*(m.x1-m.x0); if(v>=m.x0&&v<=m.x1) DG.guess[id]={v,lesson}; };
+    else delete DG.onclick[id];
+    const c=DG.ctx(id); if(!c) return; const [g,W,H]=c, f=DG.fs()/11, pb=Math.round(32*f), top=Math.round(18*f), right=Math.round(Math.max(44*f,8+Math.max(...keys.map(k=>g.measureText(kname(k)).width))));
+    const fin=d=>Number.isFinite(d.t);
+    data=data.filter(d=>fin(d)&&keys.every(k=>Number.isFinite(d[k.key])));
+    let gh=o.ghost===false||!DG.ghostOn()?[]:DG.ghosts.map(gg=>gg.data.filter(fin));
+    /* compare over the time actually run: kept runs are cut at 1.5 times the new run's length (at least their first few samples) */
+    if(!o.xr&&data.length>=2) gh=gh.map(gd=>{ if(gd.length<2) return gd; const lim=Math.max(data[0].t+1.5*(data[data.length-1].t-data[0].t),gd[Math.min(5,gd.length-1)].t); return gd.filter(d=>d.t<=lim); });
+    gh=gh.filter(gd=>gd.length>=2);
+    const all=data.concat(...gh);
+    let x0, x1; if(o.xr){ [x0,x1]=o.xr; } else if(all.length>=2){ x0=Math.min(...all.map(d=>d.t))*o.xs; x1=Math.max(Math.max(...all.map(d=>d.t))*o.xs,x0+1e-9); } else { x0=0; x1=1; }
+    /* y scale */
+    const mx={}; let common=0;
+    const use=(d,k)=>!(d.first&&k.brk);
+    for(const k of keys){ mx[k.key]=Math.max(1e-30,...data.filter(d=>use(d,k)).map(d=>Math.abs(d[k.key])||0),...gh.map(gd=>Math.max(0,...gd.filter(d=>use(d,k)).map(d=>Math.abs(d[k.key])||0)))); common=Math.max(common,mx[k.key]); }
+    const abs=o.norm==='abs', sym=abs&&!!o.sym, ymax=abs?(o.ymax||Math.max(o.yfloor||0,Math.max(...keys.map(k=>mx[k.key]))*1.1)):1;
+    const sc=k=>abs?ymax:o.norm==='each'?mx[k]:common;
+    const yt=sym?DG.ticks(-ymax,ymax,4):abs?DG.ticks(0,ymax,3):[0,0.25,0.5,0.75,1];
+    g.font=`${DG.fs()}px IBM Plex Mono, monospace`;
+    const pad=Math.round(Math.max(24*f,8+Math.max(...yt.map(v=>g.measureText(abs?DG.fmt(v):String(v)).width))));
+    const Wp=W-pad-right, X=t=>pad+Wp*(t*o.xs-x0)/(x1-x0), Y=(v,s)=>H-pb-(H-pb-top)*(sym?(v+s)/(2*s):v/s);
+    DG._map=DG._map||{}; DG._map[id]={x0,x1,pad,w:Wp};
+    DG.frame(g,W,H,pad,top,right,pb);
+    const xt=DG.ticks(x0,x1,Math.max(2,Math.round(Wp/(70*f))));
+    DG.grid(g,pad,top,W-right,H-pb,xt.map(v=>pad+Wp*(v-x0)/(x1-x0)),yt.filter(v=>v>(sym?-ymax:0)).map(v=>Y(v,abs?ymax:1)));
+    g.textAlign='center'; for(const v of xt){ const XX=pad+Wp*(v-x0)/(x1-x0); g.fillText(DG.fmt(v),Math.max(pad+8,Math.min(XX,W-right-6)),H-pb+13*f); }
+    g.globalAlpha=0.8; g.fillText(o.xlab,(W+pad-right)/2,H-3); g.globalAlpha=1;
+    g.textAlign='right'; g.textBaseline='middle'; for(const v of yt) if(!abs||sym||v>0||yt.length<4) g.fillText(abs?DG.fmt(v):v===0.25||v===0.75?'':String(v),pad-4,Y(v,abs?ymax:1)); g.textBaseline='alphabetic'; g.textAlign='left';
+    const hx=DG.hov[id], hov=hx!=null&&hx>=pad&&hx<=W-right;
+    if(!hov){ g.globalAlpha=0.75; g.textAlign='right'; g.fillText(o.title||(o.norm==='each'?'1 = each curve\'s maximum':o.norm==='abs'?'':'1 = largest total'),W-right,11*f); g.textAlign='left'; g.globalAlpha=1; }
+    g.save(); g.beginPath(); g.rect(pad,top-3,Wp+2,H-pb-top+3); g.clip();
+    if(sym){ g.strokeStyle=DG.ink(); g.globalAlpha=0.4; g.beginPath(); g.moveTo(pad,Y(0,ymax)); g.lineTo(W-right,Y(0,ymax)); g.stroke(); g.globalAlpha=1; }
+    for(const r of (o.hl||[])){ const YY=Y(r.y,ymax); g.setLineDash([4,4]); g.strokeStyle=DG.ink(); g.globalAlpha=0.55; g.beginPath(); g.moveTo(pad,YY); g.lineTo(W-right,YY); g.stroke(); g.setLineDash([]); g.globalAlpha=1; }
+    for(const r of (o.refs||[])){ const XX=pad+Wp*(r.x-x0)/(x1-x0), YY=Y(r.y,ymax); g.setLineDash([3,4]); g.strokeStyle=DG.ink(); g.globalAlpha=0.6; g.beginPath(); g.moveTo(XX,H-pb); g.lineTo(XX,YY); g.lineTo(XX+30*f,YY); g.stroke(); g.setLineDash([]); g.globalAlpha=1; }
+    const path=(d,kk,s)=>{ const k=kk.key; g.beginPath(); let on=false; for(const p of d){ if(p.first&&kk.brk){ on=false; continue; } const v=p[k]; if(!Number.isFinite(v)){ on=false; continue; } const xx=X(p.t), yy=Y(v,s); on?g.lineTo(xx,yy):g.moveTo(xx,yy); on=true; } g.stroke(); };
+    const ends=[];
+    gh.forEach((gd,i)=>{ g.strokeStyle='#8a9a9e'; g.globalAlpha=i?0.45:0.9; g.lineWidth=1.25;
+      for(const k of keys){ g.setLineDash(k.dash&&k.dash.length?k.dash:[]); path(gd,k,sc(k.key)); } g.setLineDash([]); g.globalAlpha=1; });
+    const show=data.length>=2;
+    if(show) for(const k of keys.slice().reverse()){ g.strokeStyle=k.color; g.lineWidth=k.width||2; g.setLineDash(k.dash||[]); path(data,k,sc(k.key)); g.setLineDash([]); }
+    /* your guess: a dashed coral line where the student clicked */
+    const gs=DG.guess[id]; if(o.guess&&gs&&gs.lesson===lesson){ const XX=pad+Wp*(gs.v-x0)/(x1-x0); g.strokeStyle='#ff6f59'; g.lineWidth=1.5; g.setLineDash([6,4]); g.beginPath(); g.moveTo(XX,top); g.lineTo(XX,H-pb); g.stroke(); g.setLineDash([]); g.lineWidth=1; }
+    g.restore();
+    for(const r of (o.refs||[])){ const XX=pad+Wp*(r.x-x0)/(x1-x0), YY=Y(r.y,ymax); g.globalAlpha=0.85; DG.lab(g,r.label,XX+4,YY-4*f,pad+2,W-right-2); g.globalAlpha=1; }
+    for(const r of (o.hl||[])){ g.globalAlpha=0.85; DG.lab(g,r.label,pad+4,Y(r.y,ymax)-4*f,pad+2,W-right-2); g.globalAlpha=1; }
+    if(o.guess&&gs&&gs.lesson===lesson){ const XX=pad+Wp*(gs.v-x0)/(x1-x0); g.fillStyle='#ff6f59'; DG.lab(g,`your guess: ${DG.fmt(+gs.v.toPrecision(3))}`,XX+4,H-pb-6*f,pad+2,W-right-2); g.fillStyle=DG.ink(); }
+    else if(o.guess){ g.globalAlpha=0.7; DG.lab(g,o.guess,pad+6,top+12*f,pad+2,W-right-2); g.globalAlpha=1; }
+    if(!show&&!gh.length){ g.globalAlpha=0.7; g.fillText('Run the model to fill this chart',pad+10,H/2+(o.guess?10*f:0)); g.globalAlpha=1; }
+    /* curve names at the right ends (inside the right margin), nudged apart so they do not overprint;
+       kept runs are named by what differs, written inside the plot next to their total curve */
+    const lx=show?Math.min(X(data[data.length-1].t)+4,W-right+4):0;
+    if(show) for(const k of keys){ const l=data[data.length-1]; if(Number.isFinite(l[k.key])) ends.push({y:Y(l[k.key],sc(k.key)),c:k.color,n:kname(k)}); }
+    ends.sort((a,b)=>a.y-b.y); const sp=11*f; for(let i=1;i<ends.length;i++) if(ends[i].y-ends[i-1].y<sp) ends[i].y=ends[i-1].y+sp;
+    const over=ends.length?Math.max(0,ends[ends.length-1].y-(H-pb)):0;
+    g.textBaseline='middle'; for(const e of ends){ g.fillStyle=e.c; if(lx<W-right) DG.lab(g,e.n,lx,e.y-over,pad,W-2); else g.fillText(e.n,lx,e.y-over); } g.textBaseline='alphabetic';
+    gh.forEach((gd,i)=>{ const k0=keys[0].key, l=gd.filter(d=>Number.isFinite(d[k0])&&use(d,keys[0])).pop(); if(!l) return; const yy=Math.max(top+10*f,Math.min(H-pb-4,Y(l[k0],sc(k0))-5*f+i*12*f));
+      g.fillStyle=i?'#7d8c90':'#8a9a9e'; DG.lab(g,DG.tag(DG.ghosts[i],i),Math.min(X(l.t),W-right),yy,pad+2,W-right-2,'right'); });
+    g.fillStyle=DG.ink();
+    /* hover: a crosshair with the values at that time (and the previous run's), interpolated */
+    if(hov&&(show||gh.length)){ const tv=(x0+(hx-pad)/Wp*(x1-x0))/o.xs;
+      const at=(d,k)=>{ let j=d.findIndex(p=>p.t>=tv); if(j<0) return NaN; if(j===0) return d[0].t-tv<1e-9?d[0][k]:NaN; const a=d[j-1], b=d[j], w=(tv-a.t)/(b.t-a.t||1); return a[k]+(b[k]-a[k])*w; };
+      const rel=(d,k)=>{ const v=at(d,k); if(abs) return v; const base=o.norm==='each'?d.find(p=>Number.isFinite(p[k]))?.[k]:d.find(p=>Number.isFinite(p[keys[0].key]))?.[keys[0].key]; return base?v/base:NaN; };
+      g.save(); g.strokeStyle=DG.ink(); g.globalAlpha=0.6; g.beginPath(); g.moveTo(hx,top); g.lineTo(hx,H-pb); g.stroke(); g.restore();
+      const tt=DG.fmt(+(tv*o.xs).toPrecision(3)), parts=[o.xlab==='days'?`t = ${tt} days`:`${o.xlab} = ${tt}`];
+      for(const k of keys){ const v=rel(data,k.key); if(Number.isFinite(v)) parts.push(`${kname(k)} ${+v.toPrecision(3)}`); }
+      if(gh[0]){ const v=rel(gh[0],keys[0].key); if(Number.isFinite(v)) parts.push(`prev ${+v.toPrecision(3)}`); }
+      /* the readout replaces the title line above the plot; it is shortened to fit */
+      let txt=parts.join('  ')+(abs?'':o.norm==='each'?'  (÷ start)':'  (÷ start total)');
+      g.font=`${DG.fs()}px IBM Plex Mono, monospace`; if(g.measureText(txt).width>W-8) txt=parts.join('  ');
+      while(txt.length>8&&g.measureText(txt).width>W-8) txt=txt.slice(0,-2);
+      g.fillStyle=DG.ink(); g.fillText(txt,Math.max(2,Math.min(pad,W-4-g.measureText(txt).width)),11*f); }
+  }
+};
+
+/* settings that tag a previous run on the energy chart */
+function dgSettings(){ return [['Re',fmtRe(prm.re)]]; }
+let dgBuf=null, dgStale=true;
+function diag(){
+  const s=fftRun(T.z,-1,true,null);
+  if(!dgBuf||dgBuf.length!==NX*NY*4) dgBuf=new Float32Array(NX*NY*4);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,s.fb); gl.readPixels(0,0,NX,NY,gl.RGBA,gl.FLOAT,dgBuf);
+  const L=Math.max(NX,NY), km=Math.floor(L/2), E=new Float64Array(km+2), nn=1/((NX*NY)**2); let Et=0, Zt=0;
+  const cx=DG.lap(NX), cyT=DG.lap(NY), shT=DG.shells(NX,NY);
+  for(let my=0;my<NY;my++){ const cy=cyT[my];
+    for(let mx=0;mx<NX;mx++){ const i=4*(my*NX+mx), z2=(dgBuf[i]**2+dgBuf[i+1]**2)*nn; if(z2===0) continue;
+      Zt+=0.5*z2; const K2=cy+cx[mx]; if(K2===0) continue;
+      const e=0.5*z2/K2; Et+=e; const sh=shT[my*NX+mx]; if(sh<=km) E[sh]+=e; } }
+  dgStale=false; DG.push({t,E:Et,Z:Zt});
+  const Lx=L_(), xs=Lx.U/Lref();
+  const sp=DG.spec('dg_spec',[{E,color:'#ff6f59',name:'E'}],{kmax:km,guides:[[-3,'−3'],[-5/3,'−5/3']],mark:{k:L/(2*Math.PI*Lref()),label:'1/L'}});
+  DG.lines('dg_ts',dgSeries,[{key:'E',color:'#ff6f59'},{key:'Z',color:DG.ink(),dash:[5,3]}],{xs,xlab:'t U/L',norm:'each'});
+  $('dg_spec_leg').innerHTML='E(k) now (coral), in arbitrary units, with k in cycles per domain length. Dashed guides: k<sup>−3</sup> (2D enstrophy cascade to small scales) and k<sup>−5/3</sup> (the 2D inverse energy cascade, which appears only when the flow is forced at small scales; decaying runs steepen to k<sup>−3</sup> or beyond).'+(sp.mark?' Blue dotted line: the experiment\'s length scale L, at k = (domain length)/(2πL).':'');
+  $('dg_ts_leg').textContent='Curves are named at their right ends. E (coral): kinetic energy. Z (dashed): enstrophy (half the mean squared vorticity). Each is scaled to its own maximum, so compare their shapes: in 2D, enstrophy falls much faster than energy. Hover for values relative to the start.'+DG.ghostNote('E');
+  /* cylinder: the lift coefficient over time, from the same force estimate as the drag readout */
+  const cy=!!Lx.cyl; $('dg_clw').hidden=!cy;
+  if(cy){ const n=wake.length, st=Math.max(1,Math.ceil(n/700)), d=[]; for(let i=0;i<n;i+=st) d.push({t:wake[i].t,cl:wake[i].cl});
+    DG.lines('dg_cl',d,[{key:'cl',color:'#ff6f59',label:'C_L',width:1.5}],{xs,xlab:'t U/L',norm:'abs',sym:true,ghost:false,title:'lift coefficient C_L'});
+    const w=wakeStats();
+    $('dg_cl_leg').textContent='The cross-stream force on the cylinder, as a lift coefficient C_L = F/(½ U² D). Once the wake sheds, it swings up and down once per shedding period: read the period between two peaks on the time axis.'+(w&&w.st?` Measured from the probe: St = ${w.st.toFixed(3)}, a period 1/St = ${(1/w.st).toFixed(1)} L/U.`:' No regular shedding yet.'); }
+}
+
+/* ---------- snapshot and video capture ---------- */
+const CAP=(()=>{
+  let want=false, rec=null, chunks=[], rc=null, rctx=null, rscale=1, t0=0;
+  const bImg=document.getElementById('b_snap'), bVid=document.getElementById('b_rec');
+  const pageName=()=>document.querySelector('h1').textContent.trim();
+  const expName=()=>{ const e=document.getElementById('ltitle'); return e?e.textContent.trim():''; };
+  const info=()=>{ const h=document.getElementById('hud'); if(!h) return '';
+    return h.innerText.split(/\s*(?:\n|·)\s*/).map(x=>x.trim()).filter(x=>x&&!/fps|step\/s|ms\/step|^paused$|^running$/i.test(x)).join('   ·   '); };
+  /* colorbar: the page's cbarSpec() returns null (no scale, e.g. dye) or
+     {map:'div'|'viridis'|'inferno', name, lo, mid, hi, neg, pos}: labels for the ends and middle, and sign words */
+  const MAPS={
+    div(t){ t=Math.max(-1,Math.min(1,t)); const a=Math.abs(t), mid=[0.96,0.96,0.95], lo=t<0?[0.36,0.62,0.80]:[0.93,0.50,0.40], hi=t<0?[0.05,0.20,0.42]:[0.45,0.03,0.12];
+      return a<0.5?mid.map((m,i)=>m+(lo[i]-m)*a*2):lo.map((m,i)=>m+(hi[i]-m)*(a-0.5)*2); },
+    viridis(t){ const c=[[0.2777,0.0054,0.3341],[0.1051,1.4046,1.3846],[-0.3309,0.2148,0.0951],[-4.6342,-5.7991,-19.3324],[6.2283,14.1799,56.6906],[4.7764,-13.7451,-65.3530],[-5.4355,4.6459,26.3124]];
+      return [0,1,2].map(i=>c.reduceRight((a,k)=>a*t+k[i],0)); },
+    inferno(t){ const c=[[0.0002,0.0016,-0.0194],[0.1065,0.5640,3.9327],[11.6025,-3.9728,-15.9424],[-41.7039,17.4364,44.3541],[77.1629,-33.4023,-81.8073],[-71.3194,32.6261,73.2095],[25.1311,-12.2427,-23.0703]];
+      return [0,1,2].map(i=>c.reduceRight((a,k)=>a*t+k[i],0)); } };
+  const ramps={};
+  function ramp(map){ if(ramps[map]) return ramps[map]; const c=document.createElement('canvas'); c.width=256; c.height=1; const g=c.getContext('2d'), im=g.createImageData(256,1);
+    for(let i=0;i<256;i++){ const x=i/255, rgb=MAPS[map](map==='div'?2*x-1:x); for(let k=0;k<3;k++) im.data[4*i+k]=Math.round(255*Math.max(0,Math.min(1,rgb[k]))); im.data[4*i+3]=255; }
+    g.putImageData(im,0,0); return ramps[map]=c; }
+  const spec=()=>{ try{ return typeof cbarSpec==='function'?cbarSpec():null; }catch(e){ return null; } };
+  const view=document.getElementById('view'), cb=document.createElement('div');
+  cb.className='cbar'; cb.hidden=true; cb.setAttribute('role','img');
+  cb.innerHTML='<div class="cb-name"></div><canvas width="256" height="1"></canvas><div class="cb-t"><span></span><span></span><span></span></div><div class="cb-w"><span></span><span></span></div>';
+  /* the colorbar sits in the footer row under the field */
+  const foot=document.querySelector('.vfoot')||view; if(foot) foot.append(cb);
+  let cbKey='', cbN=0;
+  function cbUpdate(){ const s=spec(), k=s?JSON.stringify(s):''; if(k===cbKey) return; cbKey=k; cb.hidden=!s; if(!s) return;
+    cb.querySelector('.cb-name').textContent=s.name; cb.querySelector('canvas').getContext('2d').drawImage(ramp(s.map),0,0);
+    const t=cb.querySelectorAll('.cb-t span'), w=cb.querySelectorAll('.cb-w span');
+    t[0].textContent=s.lo; t[1].textContent=s.mid||''; t[2].textContent=s.hi; w[0].textContent=s.neg||''; w[1].textContent=s.pos||'';
+    cb.querySelector('.cb-w').hidden=!(s.neg||s.pos);
+    cb.setAttribute('aria-label',`Color scale for ${s.name}: from ${s.lo}${s.neg?' ('+s.neg+')':''} to ${s.hi}${s.pos?' ('+s.pos+')':''}`); }
+  /* fit text into a width, ending with an ellipsis when it is too long */
+  function fit(ctx,txt,w){ if(ctx.measureText(txt).width<=w) return txt; let n=txt.length; while(n>1&&ctx.measureText(txt.slice(0,n)+'…').width>w) n--; return txt.slice(0,n)+'…'; }
+  /* the caption strip: one row of title and status, plus the colorbar on the right, or on its own row when the picture is narrow */
+  const narrow=(W,s)=>W<640*s;
+  const scl=()=>{ try{ return typeof scaleSpec==='function'?scaleSpec():null; }catch(e){ return null; } };
+  const strip=(s,W)=>Math.round(((typeof cbarSpec!=='function'?56:narrow(W,s)?110:66)+(scl()?18:0))*s);
+  /* scale bar in the caption strip, for a picture dw pixels wide */
+  function drawScale(ctx,sp,x,y,dw,s){ const f=n=>Math.round(n*s), L=uiNice(sp.w*0.2), w=L/sp.w*dw;
+    ctx.strokeStyle='#c3d5d9'; ctx.lineWidth=Math.max(1,f(2)); ctx.beginPath(); ctx.moveTo(x,y-f(7)); ctx.lineTo(x,y); ctx.lineTo(x+w,y); ctx.lineTo(x+w,y-f(7)); ctx.stroke();
+    ctx.fillStyle='#c3d5d9'; ctx.font=`${f(12)}px "IBM Plex Mono", monospace`; ctx.textAlign='left'; ctx.fillText(`${+L.toPrecision(3)} ${sp.unit}`,x+w+f(8),y); }
+  function drawBar(ctx,sp,x,y,w,s){
+    const f=n=>Math.round(n*s);
+    ctx.textBaseline='alphabetic'; ctx.fillStyle='#e8f1f2'; ctx.font=`600 ${f(12)}px "IBM Plex Sans", system-ui, sans-serif`;
+    ctx.textAlign='left'; ctx.fillText(fit(ctx,sp.name,w),x,y+f(12));
+    ctx.imageSmoothingEnabled=true; ctx.drawImage(ramp(sp.map),x,y+f(17),w,f(9));
+    ctx.fillStyle='#c3d5d9'; ctx.font=`${f(11)}px "IBM Plex Mono", monospace`;
+    ctx.textAlign='left'; ctx.fillText(sp.lo,x,y+f(38)); ctx.textAlign='right'; ctx.fillText(sp.hi,x+w,y+f(38));
+    if(sp.mid){ ctx.textAlign='center'; ctx.fillText(sp.mid,x+w/2,y+f(38)); }
+    if(sp.neg||sp.pos){ ctx.fillStyle='#93aab0'; ctx.font=`${f(10)}px "IBM Plex Mono", monospace`;
+      ctx.textAlign='left'; ctx.fillText(sp.neg||'',x,y+f(51)); ctx.textAlign='right'; ctx.fillText(sp.pos||'',x+w,y+f(51)); }
+    ctx.textAlign='left'; }
+  function compose(ctx,W,Ht,s){
+    const ih=Ht-strip(s,W), sp=spec(), f=n=>Math.round(n*s);
+    ctx.fillStyle='#04141a'; ctx.fillRect(0,0,W,Ht);
+    /* letterbox: keep the canvas aspect even if the grid or window changed during a recording */
+    const ca=canvas.width/canvas.height; let dw=W, dh=ih; if(ca>W/ih) dh=Math.round(W/ca); else dw=Math.round(ih*ca);
+    ctx.drawImage(canvas,(W-dw)>>1,(ih-dh)>>1,dw,dh);
+    ctx.fillStyle='#0c2830'; ctx.fillRect(0,ih,W,Ht-ih);
+    ctx.fillStyle='#ff6f59'; ctx.fillRect(0,ih,W,Math.max(2,f(2)));
+    const nar=narrow(W,s), bw=sp?(nar?W-f(28):Math.min(f(300),Math.round(W*0.38))):0, tw=W-f(28)-(sp&&!nar?bw+f(24):0);
+    ctx.fillStyle='#e8f1f2'; ctx.font=`600 ${f(15)}px "IBM Plex Sans", system-ui, sans-serif`;
+    ctx.fillText(fit(ctx,pageName()+(expName()?':  '+expName():''),tw),f(14),ih+f(24));
+    ctx.fillStyle='#93aab0'; ctx.font=`${f(12)}px "IBM Plex Mono", monospace`;
+    ctx.fillText(fit(ctx,info(),tw),f(14),ih+f(44));
+    const ss=scl(), so=ss?f(18):0; if(ss) drawScale(ctx,ss,f(14),ih+f(62),dw,s);
+    if(sp) drawBar(ctx,sp,nar?f(14):W-f(14)-bw,nar?ih+f(54)+so:ih+f(8),bw,s);
+  }
+  function fname(ext){ const d=new Date(), p=n=>String(n).padStart(2,'0');
+    const base=(pageName()+' '+expName()).replace(/[^A-Za-z0-9 _-]+/g,' ').trim().replace(/\s+/g,'-').slice(0,70);
+    return `${base}-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.${ext}`; }
+  /* inside Claude the page saves through the downloads capability; elsewhere a plain link works */
+  let DL=null; try{ if(window.claude&&typeof claude.use==='function') claude.use('downloads').then(d=>{ DL=d; }).catch(()=>{}); }catch(e){}
+  function download(url,name,blob){
+    if(DL&&blob){ DL.save({filename:name,data:blob}).catch(e=>{ if(e&&e.code==='rate_limited') flash('A save prompt is already open.'); }); return; }
+    try{ const a=document.createElement('a'); a.href=url; a.download=name; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove(); }catch(e){} }
+  /* a native modal dialog: it traps focus, closes on Escape, and hands focus back to the button that opened it.
+     One at a time: a video that stops itself (the 2-minute limit) while a snapshot dialog is open replaces that dialog. */
+  let dlgN=0;
+  function modal(media,name,url,kind,blob,w,h){
+    const opener=kind==='video'?bVid:bImg;
+    for(const d of document.querySelectorAll('dialog.capdlg[open]')) d.close();
+    const hid='capT'+(++dlgN);
+    const dlg=document.createElement('dialog'); dlg.className='capdlg'; dlg.setAttribute('data-cap-modal',''); dlg.setAttribute('aria-labelledby',hid);
+    const box=document.createElement('div'); box.className='in';
+    const hd=document.createElement('h2'); hd.id=hid; hd.textContent=kind==='video'?'Video recorded':'Snapshot saved';
+    /* the frame keeps the picture's shape before it decodes, so the dialog does not jump */
+    media.width=w; media.height=h; media.style.aspectRatio=w+' / '+h;
+    /* size the dialog to the picture as it will be shown, with room for the text */
+    const shown=Math.min(w,innerWidth*0.94-30,w*innerHeight*(innerHeight<=500?0.45:0.62)/h); box.style.width=Math.round(Math.max(shown+28,Math.min(460,innerWidth*0.94-2)))+'px';
+    const n=document.createElement('div'); n.className='fn'; n.textContent=name;
+    const note=document.createElement('p');
+    note.textContent='The file should download automatically (inside Claude you may be asked to confirm). If nothing arrives, use Download again, or right-click the '+(kind==='video'?'video':'image')+' and choose Save As.';
+    const row=document.createElement('div'); row.className='row2';
+    const dl=document.createElement('button'); dl.className='pri'; dl.textContent='Download again'; dl.onclick=()=>download(url,name,blob);
+    const cl=document.createElement('button'); cl.textContent='Close'; cl.onclick=()=>dlg.close();
+    /* free the blob once the dialog is gone; Download again only works while it is open */
+    dlg.addEventListener('close',()=>{ if(media.pause) media.pause(); dlg.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+      if(opener&&!document.querySelector('dialog.capdlg[open]')) opener.focus(); });
+    dlg.addEventListener('click',e=>{ if(e.target===dlg) dlg.close(); });
+    row.append(dl,cl); box.append(hd,media,n,note,row); dlg.append(box); document.body.append(dlg);
+    if(dlg.showModal) dlg.showModal(); else { dlg.setAttribute('open',''); dlg.setAttribute('aria-modal','true'); }
+    cl.focus();
+  }
+  function snapNow(){
+    const s=Math.max(1,canvas.width/900), c=document.createElement('canvas');
+    c.width=canvas.width; c.height=canvas.height+strip(s,c.width);
+    compose(c.getContext('2d'),c.width,c.height,s);
+    c.toBlob(b=>{ if(!b) return; const url=URL.createObjectURL(b), name=fname('png');
+      const img=new Image(); img.src=url; img.alt='Snapshot of the simulation'; modal(img,name,url,'image',b,c.width,c.height); download(url,name,b); },'image/png');
+  }
+  function start(){
+    if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){ flash('This browser cannot record video; try Chrome, Edge, Firefox or Safari 14.1 or later.'); return; }
+    const W=Math.min(canvas.width,1280)&~1; rscale=Math.max(1,W/900);
+    const ih=Math.round(canvas.height*W/canvas.width); const Ht=(ih+strip(rscale,W)+1)&~1;
+    rc=document.createElement('canvas'); rc.width=W; rc.height=Ht; rctx=rc.getContext('2d'); compose(rctx,W,Ht,rscale);
+    const types=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+    const type=types.find(t=>{ try{ return MediaRecorder.isTypeSupported(t); }catch(e){ return false; } })||'';
+    let r; try{ r=new MediaRecorder(rc.captureStream(30), type?{mimeType:type,videoBitsPerSecond:8e6}:{videoBitsPerSecond:8e6}); }
+    catch(e){ flash('Could not start recording in this browser.'); rc=null; rctx=null; return; }
+    chunks=[]; r.ondataavailable=e=>{ if(e.data&&e.data.size) chunks.push(e.data); };
+    r.onstop=()=>{ const mt=(r.mimeType||type||'video/webm').split(';')[0], ext=mt.includes('mp4')?'mp4':'webm';
+      const blob=new Blob(chunks,{type:mt}); chunks=[];
+      if(!blob.size){ rec=null; rctx=null; rc=null; bVid.textContent='Record video'; bVid.classList.remove('rec'); flash('Recording was too short.'); return; }
+      const url=URL.createObjectURL(blob), name=fname(ext);
+      const v=document.createElement('video'); v.src=url; v.controls=true; v.loop=true; v.muted=true; v.playsInline=true; v.autoplay=true;
+      modal(v,name,url,'video',blob,W,Ht); download(url,name,blob);
+      rec=null; rctx=null; rc=null; bVid.textContent='Record video'; bVid.classList.remove('rec'); };
+    r.start(1000); rec=r; t0=performance.now(); bVid.classList.add('rec');
+  }
+  function stop(){ if(rec&&rec.state!=='inactive') rec.stop(); }
+  if(bImg) bImg.addEventListener('click',()=>{ want=true; });
+  /* ignore a stop within 0.8 s of the start (a double click would make an empty video) */
+  if(bVid) bVid.addEventListener('click',()=>{ if(!rec) start(); else if(performance.now()-t0>800) stop(); });
+  return { stop, after(){
+    if(cbN++%10===0) cbUpdate();
+    if(typeof uiTick==='function') uiTick();
+    if(want){ want=false; snapNow(); }
+    if(rec&&rctx){ compose(rctx,rc.width,rc.height,rscale);
+      const s=Math.round((performance.now()-t0)/1000); bVid.textContent=`Stop (${Math.floor(s/60)}:${String(s%60).padStart(2,'0')})`;
+      if(s>=120) stop(); }
+  } };
+})();
+
+
+
+
+
+
+
+
+/* ---------- shared page UI: keyboard, accessibility, deep links, no-WebGL fallback ---------- */
+/* lesson number from the address, as #lesson=3 (or #3, #LESSON=3, #lesson=3&x=1): the 1-based number,
+   NaN when the address looks like a lesson link but names no whole number, or null when it is not a lesson link */
+function uiHashNum(){ const h=location.hash||'', m=/^#(?:lesson=)?(\d+)(?:[&;].*)?$/i.exec(h);
+  return m?+m[1]:/^#(?:lesson=|\d|-\d)/i.test(h)?NaN:null; }
+/* 0-based lesson from the address, or -1 when absent or out of range */
+function uiHashLesson(n){ const k=uiHashNum(); return k>=1&&k<=n?k-1:-1; }
+/* a lesson link that names no experiment on this page: say so instead of quietly showing experiment 1 */
+function uiHashBad(n){ return uiHashNum()!==null&&uiHashLesson(n)<0; }
+function uiHashWarn(n,what){ if(!uiHashBad(n)) return; let h=location.hash; try{ h=decodeURIComponent(h); }catch(e){}
+  flash(`The link ${h.slice(0,40)} names no experiment on this page (it has ${n}); ${what}.`); }
+/* write the experiment number into the address, unless the address holds something else and this is experiment 1 */
+function uiHashSync(i){ const h='#lesson='+(i+1); if(uiHashNum()===i+1||(i===0&&uiHashNum()===null)) return; history.replaceState(null,'',h); }
+/* extra settings in the address after the lesson number, e.g. ns2d.html#lesson=5&re=1600 (keys are lower case) */
+function uiHashParams(){ const h=(location.hash||'').replace(/^#/,''), o={}; if(!/=/.test(h)) return o;
+  for(const kv of h.split(/[&;]/)){ const i=kv.indexOf('='); if(i>0) try{ o[decodeURIComponent(kv.slice(0,i)).toLowerCase()]=decodeURIComponent(kv.slice(i+1)); }catch(e){} }
+  delete o.lesson; return o; }
+/* ---- layout: side by side (field left, rack right) unless the window is narrow and upright, or narrow with a field
+   so wide that it would be a thin strip beside the rack; then stacked (.stack), with the field pinned on top.
+   The choice uses the window's shape, not its width alone, so a zoomed-in projector keeps the side-by-side layout. ---- */
+let uiLayKey='', uiVH=0;
+function uiLayout(a){ const R=document.documentElement, W=innerWidth, H=innerHeight, ar=a>0?a:1, v=document.getElementById('view');
+  const key=W+'x'+H+'|'+ar; if(key!==uiLayKey){ uiLayKey=key; let st=false;
+    if(W<=900){ if(W<=H*4/3) st=true;
+      else if(ar>2){ const side=Math.min(W-328,(H-110)*ar)/ar, stk=Math.min((W-20)/ar,0.46*H); st=stk>1.4*side&&H-stk-160>=150; } }
+    R.classList.toggle('stack',st); }
+  if(v){ const tg=v.clientWidth<560; if(tg!==R.classList.contains('tight')) R.classList.toggle('tight',tg); }
+  if(R.classList.contains('stack')&&v){ const cs=getComputedStyle(v), hd=v.querySelector('.vhead'), ft=v.querySelector('.vfoot');
+    const chrome=(hd?hd.offsetHeight:0)+(ft?ft.offsetHeight:0)+2*(parseFloat(cs.rowGap)||0)+parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom);
+    const padX=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight), vh=Math.round(Math.min((W-padX)/ar,0.46*H)+chrome);
+    if(vh!==uiVH){ uiVH=vh; R.style.setProperty('--viewH',vh+'px'); } } }
+/* the canvas size (CSS pixels) that fits the stage: a field of aspect a (width/height), or the whole stage when a is 0 */
+function uiFit(a){ uiLayout(a); const st=document.getElementById('stage'), s=st?st.getBoundingClientRect():{width:300,height:300};
+  const w=Math.max(64,Math.floor(s.width)), h=Math.max(40,Math.floor(s.height)); if(!(a>0)) return [w,h];
+  const cw=Math.floor(Math.min(w,h*a)); return [cw,Math.max(1,Math.floor(cw/a))]; }
+/* lessons without a running model (no WebGL2, or the GPU dropped the context): the card, Prev/Next, the list and
+   lesson links still work; every other control is disabled and the simulation's own handlers are dropped */
+function uiLessonsOnly(lessons,start){
+  const $=id=>document.getElementById(id), keep=new Set(['prev','next','preset']);
+  document.querySelectorAll('.rack button, .rack input, .rack select').forEach(x=>{ if(!keep.has(x.id)) x.disabled=true; });
+  for(const id of keep){ const o=$(id); if(o) o.replaceWith(o.cloneNode(true)); }
+  const sel=$('preset'); sel.innerHTML=lessons.map((L,i)=>`<option value="${i}">${i+1}. ${L.t}</option>`).join('');
+  let cur=0;
+  const show=i=>{ cur=(i+lessons.length)%lessons.length; const L=lessons[cur]; sel.value=cur;
+    $('lnum').textContent=`Experiment ${cur+1} of ${lessons.length}`; $('ltitle').textContent=L.t; uiCard(L); uiSecs(true); uiHashSync(cur); };
+  sel.addEventListener('change',()=>show(+sel.value)); $('prev').addEventListener('click',()=>show(cur-1)); $('next').addEventListener('click',()=>show(cur+1));
+  addEventListener('hashchange',()=>{ const i=uiHashLesson(lessons.length); if(i>=0&&i!==cur) show(i); else if(i<0) uiHashWarn(lessons.length,'it stays on this one'); });
+  show(start);
+}
+/* the GPU cannot run the model: say so plainly, keep the lessons readable, and disable the run controls */
+function uiNoGL(why,lessons){
+  const $=id=>document.getElementById(id), e=$('err');
+  document.body.classList.add('nogl');
+  e.setAttribute('role','alert'); e.innerHTML='';
+  const b=document.createElement('b'); b.textContent='This simulation cannot run in this browser.';
+  const p1=document.createElement('p'); p1.textContent=why;
+  const p2=document.createElement('p'); p2.textContent='Try an up-to-date Chrome, Edge or Firefox, or Safari 15 or later, on a laptop or desktop computer. School-managed and remote-desktop computers sometimes turn off graphics acceleration; in Chrome, the page chrome://gpu shows whether it is on.';
+  const p3=document.createElement('p'); p3.textContent='You can still read every experiment in the lesson panel.';
+  e.append(b,p1,p2,p3); e.style.display='block';
+  for(const s of ['.hud','.tip']){ const x=document.querySelector(s); if(x) x.hidden=true; }
+  uiLayout(1); addEventListener('resize',()=>uiLayout(1));
+  uiLessonsOnly(lessons,Math.max(0,uiHashLesson(lessons.length)));
+  uiHashWarn(lessons.length,'showing experiment 1');
+  /* the throw below stops the rest of the page script; it is expected, so keep it out of the console */
+  addEventListener('error',ev=>{ if(/Simulation stopped/.test(ev.message||'')) ev.preventDefault(); });
+  throw new Error('Simulation stopped: '+why);
+}
+/* Reset folds the predict-first answer again, so a class re-running the experiment predicts before it looks (each page's reset() calls this) */
+function uiFold(){ const d=document.querySelector('#lpred details'); if(d) d.open=false; }
+/* the lesson card. look, tryit, ref and the optional fields hold the page's own simple markup (links to other
+   pages as page.html#lesson=N, <abbr title> definitions). Optional fields:
+   pred:[question, answer]   a "Predict first" box; the answer stays folded until the student opens it, and the
+                             experiment loads paused at t = 0 with "What to look for" folded until Run is pressed
+   wait:[t, text]            how long to wait: t is the target time on the page's clock (uiClock() if defined, else t),
+                             text says it in words; the card adds a live estimate of the real time left
+   next:html                 "Where next", on the last experiment of a page */
+let uiTryOpen=false;
+function uiCard(L){
+  const $=id=>document.getElementById(id), card=document.querySelector('.card');
+  if(!$('lpred')){ const mk=(tag,id,cls)=>{ const e=document.createElement(tag); e.id=id; e.className=cls; return e; };
+    /* "What to look for" and "Try this" become folding sections */
+    for(const [id,name] of [['look','What to look for'],['tryit','Try this']]){ const p=$(id), k=p.previousElementSibling;
+      const d=mk('details','s'+id,'sec'), sm=document.createElement('summary'); sm.innerHTML=name+'<span class="hint"></span>';
+      d.append(sm); if(k&&k.classList.contains('k')) k.remove(); p.replaceWith(d); d.append(p); }
+    /* remember whether the student keeps "Try this" open (only their own clicks count) */
+    $('stryit').querySelector('summary').addEventListener('click',()=>setTimeout(()=>{ uiTryOpen=$('stryit').open; },0));
+    const h=card.querySelector('h3'); h.after(mk('div','lpred','pred')); $('lpred').after(mk('p','lwait','wait'));
+    $('stryit').after(mk('p','lnext','next')); }
+  $('look').innerHTML=L.look; $('tryit').innerHTML=L.tryit; if($('preset')) $('preset').title=L.t;
+  $('lref').innerHTML=L.ref?'Reference: '+L.ref:''; $('lref').hidden=!L.ref;
+  const P=$('lpred'); P.hidden=!L.pred;
+  P.innerHTML=L.pred?`<p class="k">Predict first</p><p>${L.pred[0]}</p><button type="button" class="pri go" hidden>I have my prediction: Run ▶</button><details><summary>Check your prediction</summary><p>${L.pred[1]}</p></details>`:'';
+  const W=$('lwait'); W.hidden=!L.wait; W.innerHTML=L.wait?`<b>How long:</b> ${L.wait[1]} <span class="eta"></span>`:'';
+  const N=$('lnext'); N.hidden=!L.next; N.innerHTML=L.next?'<b>Where next:</b> '+L.next:'';
+  /* links to the other pages open in a new tab, so the experiment running here keeps going */
+  card.querySelectorAll('a[href]').forEach(a=>{ if(/^[\w-]+\.html/.test(a.getAttribute('href'))&&!a.target){ a.target='_blank'; a.rel='noopener'; a.append(' ↗'); a.title='Opens in a new tab'; } });
+  uiSecs(!L.pred);
+}
+/* open (or fold) "What to look for": folded while a predict-first experiment waits for its first Run; "Try this"
+   stays folded until then too, and afterwards follows the student's last choice */
+function uiSecs(open){ const d=document.getElementById('slook'), tr=document.getElementById('stryit'); if(!d) return; d.open=open;
+  d.querySelector('.hint').textContent=open?'':' (opens when you press Run)'; if(tr) tr.open=open&&uiTryOpen; }
+/* end of each page's loadLesson: an experiment with a prediction waits, paused at t = 0, for the class to predict;
+   the others start running. Lesson defaults (uiSame) reloads the settings and keeps the run state. */
+let uiPending=false, uiSame=false;
+function uiStart(L){ const wait=!!L.pred&&!uiSame; uiSame=false; uiPending=wait; setPause(wait); if(!wait&&L.pred) uiSecs(true);
+  if(wait) flash('Make your prediction first, then press Run (or Space).'); uiGo(); }
+/* each page's setPause calls this: the first Run of a predict-first experiment unfolds "What to look for" */
+function uiPaused(v){ if(!v&&uiPending){ uiPending=false; uiSecs(true); } uiGo(); }
+function uiGo(){ const g=document.getElementById('uigo'); if(g) g.hidden=!uiPending;
+  const c=document.querySelector('#lpred .go'); if(c) c.hidden=!uiPending; }
+/* the scale bar under the field and the cursor readout: the page may define scaleSpec() -> {w: width of the field,
+   unit} and probe(fx, fy) -> text for the field value at fractions (fx, fy) of the width and height from the lower left */
+const uiNice=x=>{ const p=10**Math.floor(Math.log10(x)), m=x/p; return (m>=5?5:m>=2?2:1)*p; };
+const uiNum=(v,u)=>{ const a=Math.abs(v); return (a>=100?v.toFixed(0):a>=10?v.toFixed(a>=20&&u==='km'?0:1):v.toFixed(a>=1?1:2)).replace('-','−'); };
+let uiPtr=null, uiPrT=0, uiSbK='';
+function uiTick(){ const $=id=>document.getElementById(id), sb=$('uisbar'), pe=$('uiprobe'); if(!sb) return;
+  const sp=typeof scaleSpec==='function'?scaleSpec():null, cw=canvas.getBoundingClientRect().width;
+  const k=sp&&cw>0?sp.w+sp.unit+cw:''; if(k!==uiSbK){ uiSbK=k; sb.textContent='';
+    if(k){ const L=uiNice(sp.w*0.2), i=document.createElement('i'); i.style.width=Math.round(L/sp.w*cw)+'px'; sb.append(i,`${+L.toPrecision(3)} ${sp.unit}`); sb.title='Scale bar'; } }
+  if(!uiPtr||!pe) return; const now=performance.now(); if(now-uiPrT<100) return; uiPrT=now;
+  let s=''; if(sp){ const ar=canvas.width/canvas.height; s=`x = ${uiNum(uiPtr.fx*sp.w,sp.unit)} ${sp.unit}, y = ${uiNum(uiPtr.fy*sp.w/ar,sp.unit)} ${sp.unit}`; }
+  if(typeof probe==='function'){ let v=''; try{ v=probe(uiPtr.fx,uiPtr.fy)||''; }catch(e){} if(v) s+=(s?'  ·  ':'')+v; }
+  if(pe.textContent!==s) pe.textContent=s; }
+/* read a block of a float framebuffer (fb) as RGBA floats */
+function uiRead(fb,x,y,w=1,h=1){ const b=new Float32Array(4*w*h); gl.bindFramebuffer(gl.FRAMEBUFFER,fb); gl.readPixels(x,y,w,h,gl.RGBA,gl.FLOAT,b); return b; }
+/* a slider readout that can be clicked to type an exact value: parse(text) -> value or NaN, apply(value),
+   init() -> the starting text (default: the digits of the readout) */
+function uiTypeIn(out,label,parse,apply,init){ if(!out) return; out.tabIndex=0; out.setAttribute('role','button'); out.classList.add('typein');
+  out.title='Click to type an exact value'; out.setAttribute('aria-label',label+': click to type an exact value');
+  const open=()=>{ if(out.querySelector('input')) return; const was=out.textContent, inp=document.createElement('input');
+    inp.type='text'; inp.inputMode='decimal'; inp.value=init?init():was.replace(/[^0-9.eE+−-]/g,'').replace('−','-'); inp.setAttribute('aria-label',label);
+    out.textContent=''; out.append(inp); inp.focus(); inp.select();
+    let done=false; const fin=ok=>{ if(done) return; done=true; const v=ok?parse(inp.value.trim().replace('−','-')):NaN; inp.remove(); out.textContent=was;
+      if(ok&&Number.isFinite(v)) apply(v); else if(ok) flash(`Could not read "${inp.value}" as a ${label.toLowerCase()}.`); };
+    inp.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter') fin(true); else if(e.key==='Escape') fin(false); });
+    inp.addEventListener('blur',()=>fin(true)); };
+  out.addEventListener('click',open); out.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(); } }); }
+const UI=(()=>{
+  const $=id=>document.getElementById(id), R=document.documentElement;
+  /* header row tools: the Run prompt of a predict-first experiment, and in an embed, full screen and the full page */
+  const head=document.querySelector('.vhead'), tools=document.createElement('div'); tools.className='vtools';
+  const go=document.createElement('button'); go.type='button'; go.id='uigo'; go.className='go'; go.textContent='Run ▶'; go.hidden=true;
+  go.title='Start the experiment (Space)'; go.addEventListener('click',()=>setPause(false)); tools.append(go);
+  document.querySelector('.card').addEventListener('click',e=>{ if(e.target.closest('.go')) setPause(false); });
+  /* embed mode only when the link asks for it (?embed or #embed); a page merely shown inside a frame,
+     such as an app's preview, keeps its links to the other simulators */
+  const embed=/[?&]embed\b/.test(location.search)||'embed' in uiHashParams();
+  if(embed){ R.classList.add('embed');
+    if(document.fullscreenEnabled){ const fs=document.createElement('button'); fs.type='button'; fs.textContent='⛶ Full screen';
+      fs.addEventListener('click',()=>{ if(document.fullscreenElement) document.exitFullscreen(); else R.requestFullscreen().catch(()=>flash('This page cannot go full screen here.')); });
+      document.addEventListener('fullscreenchange',()=>{ fs.textContent=document.fullscreenElement?'Exit full screen':'⛶ Full screen'; }); tools.append(fs); }
+    const a=document.createElement('a'); a.target='_blank'; a.rel='noopener'; a.textContent='Open full page ↗'; a.title='Open this simulator in its own tab';
+    const upd=()=>{ a.href=location.href.replace(/([?&])embed(=[^&#]*)?&?/,'$1').replace(/[?&](#|$)/,'$1'); }; upd(); addEventListener('hashchange',upd);
+    a.addEventListener('pointerdown',upd); tools.append(a); }
+  if(head) head.append(tools);
+  /* footer row: scale bar and cursor readout before the tip */
+  const left=document.querySelector('.vleft');
+  if(left){ const sb=document.createElement('div'); sb.className='sbar'; sb.id='uisbar'; const pe=document.createElement('div'); pe.className='probe'; pe.id='uiprobe'; pe.setAttribute('aria-live','off'); left.prepend(sb,pe); }
+  canvas.addEventListener('pointermove',e=>{ if(e.pointerType!=='mouse'){ uiPtr=null; return; } const r=canvas.getBoundingClientRect();
+    uiPtr={fx:Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),fy:Math.min(1,Math.max(0,1-(e.clientY-r.top)/r.height))}; });
+  canvas.addEventListener('pointerleave',()=>{ uiPtr=null; const pe=$('uiprobe'); if(pe) pe.textContent=''; });
+  /* projector: larger type everywhere (P, the Projector button, or &big=1 in the address); remembered on this computer */
+  const cap0=document.querySelector('.btns.cap');
+  const pj=document.createElement('button'); pj.type='button'; pj.id='b_big'; pj.textContent='Projector'; pj.title='Larger type for a projector or the back row (P)'; pj.setAttribute('aria-keyshortcuts','P');
+  const setBig=v=>{ R.classList.toggle('big',v); pj.setAttribute('aria-pressed',String(v)); uiLayKey=''; try{ localStorage.setItem('rsw-big',v?'1':'0'); }catch(e){} };
+  let big0=false; try{ big0=localStorage.getItem('rsw-big')==='1'; }catch(e){}
+  const hp=uiHashParams(); if('big' in hp) big0=hp.big!=='0';
+  setBig(big0); pj.addEventListener('click',()=>setBig(!R.classList.contains('big')));
+  if(cap0) cap0.append(pj);
+  /* Lesson defaults: every knob back to this experiment's own settings, without a reload */
+  const n0=$('lnum');
+  if(n0){ const top=document.createElement('div'); top.className='ctop'; n0.replaceWith(top); top.append(n0); const d=document.createElement('button'); d.type='button'; d.id='b_defaults'; d.textContent='Lesson defaults'; d.title='Put every setting back to this experiment\'s own and start it over';
+    d.addEventListener('click',()=>{ const was=paused; uiSame=true; loadLesson(lesson); setPause(was); }); top.append(d); }
+  const msg=$('msg'); if(msg){ msg.setAttribute('role','status'); msg.setAttribute('aria-live','polite'); }
+  /* on touch screens, say tap and drop the mouse-only hints */
+  const tip=document.querySelector('.tip');
+  if(tip&&matchMedia('(pointer:coarse)').matches)
+    tip.textContent=tip.textContent.split(' · ').filter(s=>!/shift|Alt|scroll/i.test(s)).join(' · ').replace(/\bclick\b/g,'tap');
+  canvas.setAttribute('role','img'); canvas.setAttribute('aria-label','Live simulation. '+(tip?tip.textContent.replace(/ · /g,'; ')+'.':''));
+  canvas.addEventListener('pointerdown',()=>document.body.classList.add('ui-touched'),{once:true});
+  /* screen readers announce the slider value as the page shows it, with units */
+  document.querySelectorAll('input[type=range][id^="s_"]').forEach(inp=>{ const out=$('v_'+inp.id.slice(2)); if(!out) return;
+    const f=()=>{ const t=out.textContent.trim(); if(t) inp.setAttribute('aria-valuetext',t); else inp.removeAttribute('aria-valuetext'); };
+    f(); new MutationObserver(f).observe(out,{childList:true,characterData:true,subtree:true}); });
+  /* keyboard: Space pauses and R resets unless another control has keyboard focus. A slider counts as free, and so
+     does a button that was focused by a click or tap: otherwise clicking Next and then pressing Space to pause would
+     press Next again. (:focus-visible cannot tell, since Chrome turns it on at the key press itself.) A button reached
+     with Tab keeps the native Space-presses-button behavior. */
+  let ptr=null;
+  document.addEventListener('pointerdown',e=>{ ptr=e.target.closest?e.target.closest('button'):null; },true);
+  document.addEventListener('focusin',e=>{ if(e.target!==ptr) ptr=null; },true);
+  const pb=$('b_pause'), rb=$('b_reset');
+  if(pb){ pb.title='Pause or run (Space)'; pb.setAttribute('aria-keyshortcuts','Space'); }
+  if(rb){ rb.title='Start this experiment over (R)'; rb.setAttribute('aria-keyshortcuts','R'); }
+  const cap=document.querySelector('.btns.cap');
+  if(cap){ const k=document.createElement('p'); k.className='keys'; k.innerHTML='Keyboard: <kbd>Space</kbd> pauses or runs, <kbd>R</kbd> resets, <kbd>P</kbd> switches projector type.'; cap.after(k); }
+  addEventListener('keydown',e=>{ if(e.key==='Tab') ptr=null; if(lost||e.repeat||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open],[aria-modal=true]')) return;
+    const a=document.activeElement, tg=a&&a.tagName;
+    const free=!a||a===document.body||a===canvas||(tg==='INPUT'&&a.type==='range')||(tg==='BUTTON'&&a===ptr&&!a.closest('dialog'));
+    if(!free) return;
+    if(e.code==='Space'){ e.preventDefault(); setPause(!paused); } else if(e.key==='r'||e.key==='R') reset();
+    else if(e.key==='p'||e.key==='P') pj.click(); });
+  /* deep links: the address carries the experiment number, so slides and course pages can link to one */
+  new MutationObserver(()=>{ if(!lost) uiHashSync(lesson); }).observe($('ltitle'),{childList:true,characterData:true,subtree:true});
+  addEventListener('hashchange',()=>{ if(lost) return; const i=uiHashLesson(LESSONS.length); if(i>=0&&i!==lesson) loadLesson(i); else if(i<0) uiHashWarn(LESSONS.length,'it stays on this one');
+    if(i>=0) uiApplyParams(); });
+  /* settings carried in the address (#lesson=5&re=1600): the page lists the ones it accepts in hashParams */
+  function uiApplyParams(){ const hp=uiHashParams(), H=typeof hashParams==='object'?hashParams:{}, bad=[];
+    for(const [k,v] of Object.entries(hp)){ if(k==='big'||k==='embed') continue; if(!H[k]){ bad.push(k); continue; }
+      try{ if(H[k](v)===false) bad.push(k+'='+v); }catch(e){ bad.push(k+'='+v); } }
+    if(bad.length) flash(`This page does not understand ${bad.join(', ')} in its address; it was ignored.`); }
+  /* the GPU dropped the context: the page shows its message; stop any recording and keep only the lessons working */
+  canvas.addEventListener('webglcontextlost',()=>{ if(typeof CAP!=='undefined'&&CAP.stop) CAP.stop(); uiLessonsOnly(LESSONS,lesson);
+    for(const ty of ['click','input','change','pointerdown','wheel']) document.addEventListener(ty,ev=>{
+      const x=ev.target; if(x===canvas||(x.closest&&x.closest('.rack')&&x.matches('button,input,select')&&!['prev','next','preset'].includes(x.id))) ev.stopImmediatePropagation(); },true); });
+  /* live estimate of the real time left for the experiment's "How long" target, from the measured rate of model time.
+     A tick while the tab is hidden (or the one right after) only rebases, since the loop does not run then.
+     wait[0] is in the units of the page's clock: uiClock() when the page defines it (ns3d: t in L/U), else t. */
+  const clk=()=>typeof uiClock==='function'?uiClock():t;
+  let eW=performance.now(), eT=clk(), rate=0, skip=false;
+  setInterval(()=>{ const now=performance.now(), dw=(now-eW)/1000, L=LESSONS[lesson], el=document.querySelector('#lwait .eta'), tc=clk();
+    if(!Number.isFinite(tc)||tc<eT) rate=0;
+    else if(!document.hidden&&!skip&&!paused&&!lost&&tc>eT&&dw>0){ const r=(tc-eT)/dw; rate=rate?0.7*rate+0.3*r:r; }
+    skip=document.hidden; eW=now; eT=tc; if(!el||!L.wait) return;
+    const left=L.wait[0]-tc; let s='';
+    if(lost||!Number.isFinite(left)) s='';
+    else if(left<=0) s='(reached)';
+    else if(paused) s='(paused)';
+    else if(rate>0){ const sec=left/rate, sl=$('s_steps'), atMax=!!sl&&+sl.value>=+sl.max;
+      const w=sec<90?Math.max(5,Math.round(sec/5)*5)+' s':sec<5400?Math.round(sec/60)+' min':(sec/3600).toFixed(1)+' h';
+      const k=((document.querySelector('label[for=s_steps]')||{}).textContent||'Speed of time').trim();
+      s=`(about ${w} more on this computer at the current ${k}${sec>90&&!atMax?`; drag ${k} to the right to get there sooner`:''})`; }
+    if(el.textContent!==s) el.textContent=s; },1000);
+  /* after the first experiment loads, apply any settings carried in the address */
+  setTimeout(()=>{ if(!lost&&uiHashLesson(LESSONS.length)>=0) uiApplyParams(); },0);
+  return { first(){ uiHashWarn(LESSONS.length,'showing experiment 1'); return Math.max(0,uiHashLesson(LESSONS.length)); } };
+})();
+/* ---------- end shared page UI ---------- */
+loadLesson(UI.first());
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

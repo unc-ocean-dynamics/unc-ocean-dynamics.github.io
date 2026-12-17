@@ -6,9 +6,9 @@ header:
 permalink: /teaching/
 ---
 
-Five linked simulators for teaching geophysical fluid dynamics. They run on the graphics card of whatever computer opens them, right in the browser, with nothing to install. Students push the water with the cursor and watch rotation, stratification and viscosity take over.
+Five linked simulators for teaching geophysical fluid dynamics, in the spirit of haxiomic's [GPU Fluid Experiments](https://haxiomic.github.io/GPU-Fluid-Experiments/html5/?q=Medium) but solving the equations of rotating, stratified flow. They run on the graphics card of whatever computer opens them, right in the browser, with nothing to install. Students push the water with the cursor and watch rotation, stratification and viscosity take over.
 
-Each simulator has a ladder of guided experiments. Every experiment starts with something to predict, then says what to look for and what to try, and has its own link (for example [oceans.unc.edu/gfd/qg.html#lesson=3](/gfd/qg.html#lesson=3)) that you can put on a slide or a course page. A Projector button enlarges the text for lectures, and each page can save a captioned image or record a video of the run.
+Each 2D page opens on a sandbox: a dark Flow view where tens of thousands of particles ride the current, so you can push the water with the cursor and watch rotation take over. Behind it is a ladder of guided experiments. Every experiment starts with something to predict, then says what to look for and what to try, and has its own link (for example [oceans.unc.edu/gfd/qg.html#lesson=3](/gfd/qg.html#lesson=3)) that you can put on a slide or a course page. A Text button (or the P key) steps the text up to 200% for lectures, and each page can save a captioned image or record a video of the run.
 
 [Start here: overview and suggested paths](/gfd/start.html){: .btn .btn--primary .btn--large}
 
@@ -16,9 +16,9 @@ Each simulator has a ladder of guided experiments. Every experiment starts with 
 
 ### Try it
 
-<iframe src="/gfd/index.html?embed#lesson=3" width="100%" height="600" style="border:0;border-radius:6px" loading="lazy" allow="fullscreen" title="1.5-layer rotating shallow water simulator: geostrophic adjustment"></iframe>
+<iframe src="/gfd/index.html?embed#lesson=0" width="100%" height="600" style="border:0;border-radius:6px" loading="lazy" allow="fullscreen" title="1.5-layer rotating shallow water simulator: sandbox"></iframe>
 
-Geostrophic adjustment in the 1.5-layer model. Make a prediction, press Run, then click on the water to drop your own eddies. Open the full page for all the controls.
+The 1.5-layer sandbox: drag to push the water, click to drop a mound, and watch the particles ride the flow as rotation takes over. Open the full page for all the controls and the guided experiments.
 
 ---------------------
 
@@ -28,7 +28,7 @@ Geostrophic adjustment in the 1.5-layer model. Make a prediction, press Run, the
 
 #### 1. One moving layer: 1.5-layer rotating shallow water
 
-A single active layer over a deep, resting ocean. Gravity waves, inertial oscillations, geostrophic adjustment, coastal Kelvin waves, a front and the Bickley jet going unstable, eddies drifting west on the β-plane, equatorial waves, the Gill response to heating, and wind-driven gyres with a live comparison to Munk and Stommel theory.
+A single active layer over a deep, resting ocean. Gravity waves radiating out through open edges, inertial oscillations, geostrophic adjustment, coastal Kelvin waves, a front and the Bickley jet going unstable, eddies drifting west on the β-plane, equatorial waves, the Gill response to heating, and wind-driven gyres with a live comparison to Munk and Stommel theory.
 
 [Open the 1.5-layer model](/gfd/index.html){: .btn .btn--primary}
 <div style="clear:both"></div>
@@ -37,7 +37,7 @@ A single active layer over a deep, resting ocean. Gravity waves, inertial oscill
 
 #### 2. Two moving layers
 
-Light water over dense water, with both layers interactive. Barotropic and baroclinic waves, baroclinic instability of a front, eddy-driven jets, and two-layer wind-driven gyres.
+Light water over dense water, with both layers interactive. Barotropic and baroclinic waves, baroclinic instability of a front, eddy-driven jets, two-layer wind-driven gyres, and deep water formation: a sinking patch in the north drives a deep western boundary current and a Stommel-Arons abyssal circulation, a two-layer cartoon of the overturning circulation.
 
 [Open the two-layer model](/gfd/two-layer.html){: .btn .btn--primary}
 <div style="clear:both"></div>
@@ -64,7 +64,7 @@ No rotation and no free surface: the Reynolds number decides everything. Flow pa
 
 #### 5. 3D turbulence
 
-The same equations in a periodic cube, so students can compare 3D eddies with the 2D ones. The Taylor-Green vortex becoming turbulent, a 2D flow breaking down once a third dimension is allowed, the energy cascade, and turbulence under rotation (Taylor columns), stratification (pancakes and internal waves) or both, set by Rossby and Froude number knobs.
+The same equations in a periodic cube, so students can compare 3D eddies with the 2D ones. The Taylor-Green vortex becoming turbulent, a 2D flow breaking down once a third dimension is allowed, the energy cascade, and turbulence under rotation (Taylor columns), stratification (pancakes and internal waves) or both, set by Rossby and Froude number knobs, and convection: heating below and cooling above drive rising plumes, buoyancy-driven turbulence to contrast with the stratified pancakes.
 
 [Open the 3D turbulence model](/gfd/ns3d.html){: .btn .btn--primary}
 <div style="clear:both"></div>

@@ -191,32 +191,45 @@ output.typein input{width:9em;font:inherit;color:var(--ink);background:var(--bg)
 /* chart tools: copy the numbers; hover shows a crosshair */
 .chart canvas{cursor:crosshair}
 button.dgcopy{flex:0 0 auto;display:block;margin:4px 0 0 auto;min-height:28px;padding:2px 10px;font-size:12.5px}
-html.big button.dgcopy{font-size:15px}
 /* ---- embedded in another page (an iframe, or ?embed): no cross-page strip, and a way out to the full page ---- */
 .embed .family,.embed .rack>.sub{display:none}
-/* ---- projector: larger type for the card, the clock, the colorbar and the charts (P, or the Projector button) ---- */
-html.big .app{grid-template-columns:minmax(0,1fr) 440px}
-@media (max-width:1100px){html.big .app{grid-template-columns:minmax(0,1fr) 380px}}
-html.big .card p,html.big .card .pred p,html.big .card .pred details p{font-size:19px;line-height:1.42}
-html.big .card h3{font-size:24px}
-html.big .card .k,html.big .card .sec>summary,html.big .card .pred summary{font-size:15px}
-html.big .card .n,html.big .card .wait,html.big .card .next{font-size:16px}
-html.big .hud{font-size:20px}
-html.big .tip,html.big .probe,html.big .sbar{font-size:16px}
-html.big .vfoot{min-height:88px}
-html.big .cbar{flex-basis:370px;width:370px;font-size:15px}
-html.big .cbar .cb-name{font-size:17px}
-html.big .cbar .cb-w{font-size:14px}
-html.big .cbar canvas{height:13px}
-html.big .chart{height:250px}
-html.big .legend{font-size:15px}
-html.big .clabel,html.big .rack h2{font-size:16px}
-html.big .ro{font-size:15px}
-html.big .ro td:last-child{font-size:14px}
-html.big .rack>.btns button{font-size:17px}
-html.big .card .pred .go{font-size:18px;min-height:42px}
-html.big .vtools button.go{font-size:18px;min-height:38px}
-html.big .card .ref,html.big .keys,html.big .family .step{display:none}
+/* ---- text size: four steps (100, 125, 150, 200%) for a projector or the back row (P, Shift+P, or the Text button).
+   The page script sets --ui-scale on the root (1, 1.25, 1.5 or 2) and the classes tx-up (above 100%) and tx-big
+   (150% and up). Each size below is its 100% size plus a slope times (scale - 1), so 150% gives the sizes of the old
+   on/off large-type mode. The panel stops widening at 150%, and the type around the field (clock, footer, colorbar) grows
+   with tighter line spacing, so the field is never smaller than it was in that mode. ---- */
+:root{--ui-scale:1}
+html.tx-up{--ui-k:calc(var(--ui-scale) - 1)}
+html.tx-up .app{grid-template-columns:minmax(0,1fr) min(440px,calc(360px + 160px*var(--ui-k)))}
+@media (max-width:1100px){html.tx-up .app{grid-template-columns:minmax(0,1fr) min(380px,calc(360px + 40px*var(--ui-k)))}}
+html.tx-up .card p,html.tx-up .card .pred p,html.tx-up .card .pred details p{font-size:calc(14px + 10px*var(--ui-k));line-height:1.42}
+html.tx-up .card h3{font-size:calc(17px + 14px*var(--ui-k))}
+html.tx-up .card .k,html.tx-up .card .sec>summary,html.tx-up .card .pred summary{font-size:calc(12px + 6px*var(--ui-k))}
+html.tx-up .card .n,html.tx-up .card .wait,html.tx-up .card .next{font-size:calc(12px + 8px*var(--ui-k))}
+html.tx-up .card .ctop button{font-size:calc(12.5px + 5px*var(--ui-k))}
+html.tx-up .hud{font-size:min(23px,calc(13px + 14px*var(--ui-k)));line-height:1.2}
+html.tx-up .tip{font-size:min(16px,calc(13px + 6px*var(--ui-k)))}
+html.tx-up .probe,html.tx-up .sbar{font-size:min(18px,calc(12.5px + 7px*var(--ui-k)))}
+html.tx-up .vfoot{min-height:min(88px,calc(60px + 56px*var(--ui-k)))}
+html.tx-up .cbar{flex:0 0 calc(250px + 240px*var(--ui-k));width:calc(250px + 240px*var(--ui-k));max-width:56%;font-size:calc(11px + 8px*var(--ui-k));line-height:1.15}
+html.tx-up .cbar .cb-name{font-size:calc(12px + 10px*var(--ui-k));line-height:1.15}
+html.tx-up .cbar .cb-w{font-size:min(16px,calc(10.5px + 7px*var(--ui-k)));line-height:1.1}
+html.tx-up .cbar .cb-w span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.tx-up .cbar canvas{height:min(13px,calc(9px + 8px*var(--ui-k)))}
+html.tx-up .chart{height:calc(160px + 180px*var(--ui-k))}
+html.tx-up .legend{font-size:calc(12px + 6px*var(--ui-k))}
+html.tx-up .clabel,html.tx-up .rack h2{font-size:calc(13px + 6px*var(--ui-k))}
+html.tx-up .ro{font-size:calc(13px + 4px*var(--ui-k))}
+html.tx-up .ro td:last-child{font-size:calc(12px + 4px*var(--ui-k))}
+html.tx-up .rack>.btns button{font-size:calc(13px + 8px*var(--ui-k))}
+html.tx-up .rack>.btns:not(.cap) button{font-size:calc(14px + 6px*var(--ui-k))}
+html.tx-up button.dgcopy{font-size:calc(12.5px + 5px*var(--ui-k))}
+html.tx-up .card .pred .go{font-size:calc(14px + 8px*var(--ui-k));min-height:calc(34px + 16px*var(--ui-k))}
+html.tx-up .vtools button.go{font-size:calc(14px + 8px*var(--ui-k));min-height:min(40px,calc(30px + 16px*var(--ui-k)))}
+html.tx-big .card .ref,html.tx-big .keys,html.tx-big .family .step{display:none}
+/* the Text size button keeps one width as its label changes */
+#b_text{font-variant-numeric:tabular-nums}
+#b_text b{font-weight:700;margin-right:2px}
 /* ---- stacked (phones held upright, narrow windows, wide fields in short frames): the field stays on screen
    while the controls scroll under it; the page script sets .stack and --viewH ---- */
 .stack .app{display:block;height:auto}
@@ -235,6 +248,18 @@ html.big .card .ref,html.big .keys,html.big .family .step{display:none}
 .stack .sbar{font-size:11px}
 .stack .nogl .view{height:auto;min-height:0;position:static}
 .stack .nogl #err{position:static;transform:none;margin:12px}
+/* stacked at a larger text size: the panel text grows in full, but the type over and under the field grows less,
+   so the field and the run controls stay on screen */
+html.tx-up.stack .hud{font-size:min(17px,calc(11px + 6px*var(--ui-k)));line-height:1.25}
+html.tx-up.stack .tip,html.tx-up.stack .sbar,html.tx-up.stack .probe{font-size:min(14px,calc(12px + 2px*var(--ui-k)))}
+html.tx-up.stack .vfoot{min-height:0}
+html.tx-up.stack .cbar{flex:0 1 auto;width:calc(250px + 60px*var(--ui-k));max-width:70%;font-size:min(14px,calc(10px + 4px*var(--ui-k)))}
+html.tx-up.stack .cbar .cb-name{font-size:min(15px,calc(12px + 3px*var(--ui-k)))}
+html.tx-up.stack .cbar .cb-w{font-size:min(12px,calc(10px + 2px*var(--ui-k)))}
+html.tx-up.stack .cbar canvas{height:min(10px,calc(7px + 3px*var(--ui-k)))}
+/* a narrow view (a small embed) at a larger text size: the clock and the Run prompt grow less, so the field keeps its room */
+html.tx-up.tight .hud{font-size:min(16px,calc(12px + 4px*var(--ui-k)));line-height:1.2}
+html.tx-up.tight .vtools button.go{font-size:min(16px,calc(14px + 4px*var(--ui-k)));min-height:30px}
 /* ---------- end shared UI styles ---------- */
 </style>
 </head>
@@ -271,6 +296,7 @@ html.big .card .ref,html.big .keys,html.big .family .step{display:none}
     <div class="btns">
       <button id="b_pause" class="pri">Pause</button>
       <button id="b_reset">Reset</button>
+      <button id="b_waves" hidden></button>
     </div>
     <div class="btns cap">
       <button id="b_snap" title="Save the current picture as a PNG with a caption">Save image</button>
@@ -297,6 +323,7 @@ html.big .card .ref,html.big .keys,html.big .family .step{display:none}
     <p class="note" style="margin:4px 0 0">Up in the picture is the vertical axis: the rotation axis and the direction of gravity.</p>
     <div class="row"><label for="s_thr">Vortex threshold</label><output id="v_thr"></output><input type="range" id="s_thr" min="0.05" max="0.8" step="0.01"></div>
     <label class="chk"><input type="checkbox" id="spin" checked> Slowly rotate</label>
+    <label class="chk"><input type="checkbox" id="smooth"> Smooth display (2×)</label>
     <div class="two">
       <label>Grid<select id="grid"><option value="32">32³ (phones)</option><option value="64">64³ (most laptops)</option><option value="128">128³ (fast GPUs, 0.5 GB)</option></select></label>
       <div class="row" style="margin:0"><label for="s_steps">Steps per frame</label><output id="v_steps"></output><input type="range" id="s_steps" min="1" max="10" step="1"></div>
@@ -320,8 +347,9 @@ html.big .card .ref,html.big .keys,html.big .family .step{display:none}
     <table class="ro" id="ro"></table>
 
     <h2>Model</h2>
-    <div class="eq">∂<b>u</b>/∂t = <b>u</b>×<b>ω</b> − f <b>k</b>×<b>u</b> + b<b>k</b> − ∇(p + ½|<b>u</b>|²) + ν∇²<b>u</b> + <b>F</b><br>∂b/∂t + ∇·(<b>u</b> b) = −N² w + κ∇²b,&nbsp; κ = ν<br>∇·<b>u</b> = 0,&nbsp; <b>ω</b> = ∇×<b>u</b>,&nbsp; <b>k</b> = vertical unit vector<br>Re = U L/ν,&nbsp; Ro = U/(f L),&nbsp; Fr = U/(N L)<br>box = 2π periodic in x, y, z</div>
+    <div class="eq">∂<b>u</b>/∂t = <b>u</b>×<b>ω</b> − f <b>k</b>×<b>u</b> + b<b>k</b> − ∇(p + ½|<b>u</b>|²) + ν∇²<b>u</b> + <b>F</b><br>∂b/∂t + ∇·(<b>u</b> b) = −N² w + κ∇²b + Q(z),&nbsp; κ = ν<br>∇·<b>u</b> = 0,&nbsp; <b>ω</b> = ∇×<b>u</b>,&nbsp; <b>k</b> = vertical unit vector<br>Re = U L/ν,&nbsp; Ro = U/(f L),&nbsp; Fr = U/(N L)<br>box = 2π periodic in x, y, z</div>
     <p class="note">Fourier pseudo-spectral method on the GPU: velocity is stored as Fourier modes, the nonlinear term u×ω is formed on the grid, and pressure is removed exactly by projecting onto divergence-free modes. Rotation (Coriolis) and stable stratification (Boussinesq buoyancy b, with a uniform background buoyancy frequency N) are optional. Their linear inertia-gravity waves are advanced exactly, mode by mode, as a rotation in the Craya-Herring basis at the frequency ω = √(f²k<sub>z</sub>² + N²k<sub>h</sub>²)/k, so wave energy is not damped by the time stepping; the nonlinear buoyancy flux is formed on the grid and differentiated in Fourier space. Viscosity and diffusion are applied exactly (integrating factor), time stepping is third-order Adams-Bashforth, aliasing errors are removed with the 2/3 rule, and a sharp exponential filter at the highest wavenumbers acts as an implicit subgrid model when Re is too high for the grid. The 3D field is stored as tiled 2D slices, and the 3D FFT runs as fragment-shader passes.</p>
+    <p class="note">Convection (experiment 8): Q(z) is steady heating in a thin horizontal slab and equal cooling in another half a box higher (Gaussian slabs of width 0.3 L, each passing a buoyancy flux B), with no background stratification (N = 0), so the buoyancy force b<b>k</b> is added on the grid. The box is periodic in z, so a uniform unstable gradient (N² &lt; 0 everywhere) would feed vertical "elevator" modes that grow without bound; here the forced mean profile is unstable only between the slabs and stable across the periodic boundary, so its gradient averages to zero over the height and the flow settles into a steady state. U = w* = (B H)^1/3, with H = π L the slab separation; the flux Rayleigh number is B H⁴/(νκ²) = (π Re)³.</p>
   </aside>
 </main>
 
@@ -377,22 +405,29 @@ const LESSONS=[
   look:'The same random start (every reset gives exactly the same field, with rms speed 1), now in a box rotating about the vertical axis with Rossby number Ro = 0.1, so rotation is ten times faster than the eddies turn over. Rotation makes the flow stiff along the axis (the Taylor-Proudman effect): watch the vertical slice, where eddies stretch out along the vertical into columns, and the anisotropy chart, which falls from the isotropic 0.5 to about 0.2 by t = 30 L/U on the 64³ grid (about 0.3 on 32³). The energy chart and the Numbers table show how much of the starting energy is left.',
   pred:['Rotation turns over ten times faster than the eddies here (the inertial period is 0.63 L/U). By t = 30 L/U, will the rotating run keep more or less of its starting energy than the same start without rotation, and why?','Much more: rotation chokes the cascade that carries energy to small scales, where viscosity removes it. At Re = 1600 on the 64³ grid the rotating run keeps about 84% of its starting energy at t = 30, the non-rotating one about 11% (77% and 21% on the 32³ grid).'],
   wait:[30,'t = 30 L/U, the time the prediction asks about.'],
-  tryit:'Columns show as vertical stripes in the vertical slice. Press Ro ∞, which restarts from the same field, and compare the energy left at t = 30: the energy chart keeps the rotating run in grey, labeled prev: Ro 0.1. Without rotation the anisotropy stays near 0.5. Ro 0.05 rotates even faster.',
+  tryit:'Columns show as vertical stripes in the vertical slice. Press Ro ∞, which restarts from the same field, and compare the energy left at t = 30: the energy chart keeps the rotating run in grey, labeled prev: Ro 0.1. Without rotation the anisotropy stays near 0.5. Ro 0.05 rotates even faster. Inertial waves oscillate too fast to follow at 3 time steps per frame, and the picture flickers, so this experiment runs at 1 step per frame, where they show as waves. The Waves button next to Run switches to 3 steps per frame, about three times sooner to the end, when time in class is short.',
   ref:'Davidson, Staplehurst and Dalziel (2006), J. Fluid Mech.; Davidson, Turbulence in Rotating, Stratified and Electrically Conducting Fluids (2013).',
-  re:1600, ro:0.1, disp:4, steps:3},
+  re:1600, ro:0.1, disp:4, steps:1},
  {t:'Stratified turbulence: pancakes and internal waves', kind:3, Ldef:'U = initial rms speed, L = 1/k (energy-containing wavenumber k ≈ 3)', chips:[400,1600,5000],
-  look:'The same random start in a stably stratified fluid with Froude number Fr = 0.1: lifting a parcel through the height of an eddy would cost about 1/Fr² = 100 times the kinetic energy the eddy has. Vertical motion is suppressed and turns into internal waves; the flow organizes into thin, nearly horizontal layers ("pancakes") that slide past each other. Within about 3 to 6 L/U (five to ten buoyancy periods) about a quarter of the kinetic energy has turned into potential energy, and energy keeps sloshing between the two. The anisotropy rises far above 0.5 as vertical scales shrink: on the 32³ grid it passes 2.9 at t = 30 L/U and 4.5 at t = 60.',
+  look:'The same random start in a stably stratified fluid with Froude number Fr = 0.1: lifting a parcel through the height of an eddy would cost about 1/Fr² = 100 times the kinetic energy the eddy has. Vertical motion is suppressed and turns into internal waves; the flow organizes into thin, nearly horizontal layers ("pancakes") that slide past each other. Within about 3 to 6 L/U (five to ten buoyancy periods) about a quarter of the kinetic energy has turned into potential energy, and energy keeps sloshing between the two. The anisotropy rises far above 0.5 as vertical scales shrink: on the 32³ grid it is about 2.9 at t = 30 L/U and 4.5 at t = 60.',
   wait:[60,'t = 60 L/U.'],
-  tryit:'Use the vertical slice of buoyancy to see the layers and the waves. Compare Fr 0.05, 0.3 and ∞. The buoyancy Reynolds number Re·Fr² in the Numbers table says whether the layers can still become turbulent (above about 1) or stay smooth.',
+  tryit:'Use the vertical slice of buoyancy to see the layers and the waves. Compare Fr 0.05, 0.3 and ∞. The buoyancy Reynolds number Re·Fr² in the Numbers table says whether the layers can still become turbulent (above about 1) or stay smooth. Internal waves oscillate too fast to follow at 3 time steps per frame, and the picture flickers, so this experiment runs at 1 step per frame, where they show as waves. The Waves button next to Run switches to 3 steps per frame, about three times sooner to the end, when time in class is short.',
   ref:'Riley and Lelong (2000), Annu. Rev. Fluid Mech.; Brethouwer, Billant, Lindborg and Chomaz (2007), J. Fluid Mech.',
-  re:1600, fr:0.1, disp:3, steps:3},
+  re:1600, fr:0.1, disp:3, steps:1},
  {t:'Rotating and stratified: 3D quasi-geostrophic turbulence', kind:3, Ldef:'U = initial rms speed, L = 1/k (energy-containing wavenumber k ≈ 3)', chips:[400,1600,5000],
   look:'Both effects at once, Ro = Fr = 0.15, the regime of ocean mesoscale eddies. Fast rotation and strong stratification together leave mostly the balanced, quasi-geostrophic part of the flow. Its vortices have a height-to-width ratio of about f/N (here f/N = Fr/Ro = 1, so roughly round in these units; the anisotropy dips to about 0.4 in the first few turnover times as the waves sort themselves out, then settles near 0.7). Because the cascade to small scales is largely shut off, energy decays far more slowly than in ordinary 3D turbulence: on the 32³ grid at t = 60 L/U it keeps about a third of its starting energy, against under a tenth with Ro and Fr both ∞.',
-  tryit:'Lower Fr below Ro (for example Fr 0.05 with Ro 0.15) and reset: f/N drops and the vortices flatten into lenses, as in the ocean where f/N is about 0.01 to 0.1. Raise Fr to ∞ (rotation only) or Ro to ∞ (stratification only) to see columns or pancakes instead. Compare with the layered version of the same regime on the <a href="qg.html#lesson=7">QG page, experiment 7</a>.',
+  tryit:'Lower Fr below Ro (for example Fr 0.05 with Ro 0.15) and reset: f/N drops and the vortices flatten into lenses, as in the ocean where f/N is about 0.01 to 0.1. Raise Fr to ∞ (rotation only) or Ro to ∞ (stratification only) to see columns or pancakes instead. Compare with the layered version of the same regime on the <a href="qg.html#lesson=7">QG page, experiment 7</a>. Inertia-gravity waves oscillate too fast to follow at 3 time steps per frame, and the picture flickers, so this experiment runs at 1 step per frame, where they show as waves. The Waves button next to Run switches to 3 steps per frame, about three times sooner to the end, when time in class is short.',
   wait:[60,'t = 60 L/U.'],
-  next:'this is the last page of the series. The <a href="index.html#lesson=1">1.5-layer page</a> is where it starts; its later experiments (gyres, equatorial waves) are the large-scale end of the regime you just saw.',
   ref:'Charney (1971), geostrophic turbulence; McWilliams, Weiss and Yavneh (1994), Science.',
-  re:1600, ro:0.15, fr:0.15, disp:0, steps:3},
+  re:1600, ro:0.15, fr:0.15, disp:0, steps:1},
+ {t:'Convection: buoyancy-driven turbulence', kind:4, Ldef:'U = the convective velocity w* = (B H)^1/3, from the buoyancy flux B through each slab and the slab separation H, and L = H/π (box = 2π L)', chips:[100,300,1000],
+  look:'Steady heating in a thin horizontal layer a quarter of the way up the box and equal cooling in one three quarters of the way up (the dashed lines on the buoyancy slice) start with the fluid at rest. Light fluid collects under heavy fluid until, near t = 6 L/U, it overturns: warm plumes rise from the heated layer and cold ones sink from the cooled one, and after a first burst (the kinetic energy peaks near t = 9) the layer between them stays turbulent, driven by buoyancy alone. The slice shows the buoyancy anomaly, the buoyancy minus its average at each height: red is light, blue is dense. On the dissipation chart the buoyancy flux ⟨wb⟩ (blue dashed) is the energy coming in, and the dissipation (coral) rises to meet it. The box is periodic in the vertical too, so above the cooling layer and below the heating layer (the top and bottom of the picture, which are joined) the fluid is stably stratified, and the plumes overshoot into it and fall back.',
+  pred:['The fluid starts at rest, heated near the bottom and cooled near the top. Once the convection is turbulent and steady, will the buoyancy flux ⟨wb⟩ (vertical velocity times buoyancy, averaged over the box) be positive or negative, and how will it compare with the dissipation rate?','Positive: light fluid moves up and dense fluid moves down, so buoyancy turns potential energy into motion, the only energy source here. In the steady state it balances the dissipation: averaged over t = 15 to 60 L/U on the 32³ grid at Re = 300, ⟨wb⟩ ≈ 0.14 and the dissipation ≈ 0.15 U³/L (on the 64³ grid over t = 15 to 35, 0.150 and 0.147). Both sit a little under 1/(2π) ≈ 0.16, the value if convection carried all of the heat from the heating layer to the cooling layer across half the box; diffusion carries the rest.'],
+  wait:[30,'the first overturn comes near t = 6 L/U and the flow is statistically steady after about t = 15; run to t = 30 to see ⟨wb⟩ and the dissipation settle together.'],
+  tryit:'Raise Re to 1000: ⟨wb⟩ and the dissipation barely change (both about 0.14 U³/L from t = 15 to 30 on the 32³ grid), but the viscous part falls from about half of the dissipation to under a quarter, and the grid-scale filter takes the rest: the energy input is set by the heating and the large eddies, not by viscosity. Then try Ro 0.3 (a convective Rossby number w*/(f H) of about 0.1) and reset: the overturn comes later (near t = 9), the plumes stretch along the rotation axis (the anisotropy falls to about 0.3, from 0.4 without rotation, at t = 20 to 40) and the flow holds about half the kinetic energy, the start of the columns of <a href="#lesson=5">experiment 5</a> and of open-ocean deep convection. Switch to the vortex tubes to see the turbulence in 3D. Compare with <a href="#lesson=6">experiment 6</a>, where stable stratification takes energy out of the flow instead.',
+  next:'this is the last page of the series. The <a href="index.html#lesson=1">1.5-layer page</a> is where it starts; its later experiments (gyres, equatorial waves) are the large-scale end of the rotating, stratified regime of experiment 7.',
+  ref:'Deardorff (1970), J. Atmos. Sci.; Maxworthy and Narimousa (1994), J. Phys. Oceanogr.; Marshall and Schott (1999), Rev. Geophys.',
+  re:300, disp:3},
 ];
 if(glErr) uiNoGL(glErr,LESSONS);
 let lesson=0, N=64, TX=8, AW=512, AH=512;
@@ -436,18 +471,26 @@ void main(){
   vec2 ox=I(k.y*wh-k.z*vh), oy=I(k.z*uh-k.x*wh), oz=I(k.x*vh-k.y*uh);
   o1=vec4(uh+I(vh), wh+I(ox)); o2=vec4(oy+I(oz),bh);
 }`;
-/* physical space: nonlinear momentum tendency u x w + forcing, packed (Nx+iNy, Nz);
-   buoyancy flux u b packed (ub+i vb, wb); plus visualisation fields (|w|, wz, |u|, b) */
+/* physical space: nonlinear momentum tendency u x w + forcing, packed (Nx+iNy, Nz + i Q) with Q the buoyancy source of
+   the convection experiment; buoyancy flux u b packed (ub+i vb, wb); plus visualisation fields (|w|, wz, |u|, b).
+   Convection: Q is steady heating in a Gaussian slab centered at z = π/2 and equal cooling in one at z = 3π/2 (width
+   uSg, amplitude uQ), and uBk = 1 adds the buoyancy force b k here, because with no background stratification (N = 0)
+   the exact wave step below, which otherwise carries it, does nothing to b. */
 const PHYS=HEAD+`
 layout(location=0) out vec4 o1; layout(location=1) out vec4 o2; layout(location=2) out vec4 o3;
-uniform sampler2D uP1, uP2; uniform float uFa, uKf, uF, uN2;
+uniform sampler2D uP1, uP2; uniform float uFa, uKf, uF, uN2, uBk, uQ, uSg;
 void main(){
   ivec2 p=ivec2(gl_FragCoord.xy); ivec3 v=vox(p);
   vec4 a=texelFetch(uP1,p,0), c=texelFetch(uP2,p,0);
   vec3 u=vec3(a.x,a.y,a.z), w=vec3(a.w,c.x,c.y); float b=c.z;
   vec3 n=cross(u,w);
   if(uFa!=0.0) n.x+=uFa*sin(uKf*6.28318530718*float(v.y)/float(uN));
-  o1=vec4(n.x,n.y,n.z,0.0);
+  n.z+=uBk*b;
+  float q=0.0;
+  if(uQ!=0.0){ float z=6.28318530718*float(v.z)/float(uN), d1=z-1.57079632679, d2=z-4.71238898038;
+    d1-=6.28318530718*floor(d1/6.28318530718+0.5); d2-=6.28318530718*floor(d2/6.28318530718+0.5);
+    q=uQ*(exp(-0.5*d1*d1/(uSg*uSg))-exp(-0.5*d2*d2/(uSg*uSg))); }
+  o1=vec4(n.x,n.y,n.z,q);
   o2=vec4(u*b,0.0);
   o3=vec4(length(w), w.z, length(u), b);
 }`;
@@ -537,8 +580,29 @@ const RED0=ONE+`uniform sampler2D uS;
 void main(){ ivec2 p=2*ivec2(gl_FragCoord.xy); ivec2 m=textureSize(uS,0)-1;
   vec4 a=texelFetch(uS,min(p,m),0), b=texelFetch(uS,min(p+ivec2(1,0),m),0), c=texelFetch(uS,min(p+ivec2(0,1),m),0), d=texelFetch(uS,min(p+ivec2(1,1),m),0);
   o=max(max(abs(a),abs(b)),max(abs(c),abs(d))); }`;
+/* Smooth display: the spectral state (N³ modes) zero-padded onto a 2N grid and transformed back gives the same field
+   at the grid points and its exact band-limited interpolation in between. Everything here runs on the 2N grid (uN, uTX
+   are those of the 2N atlas); uNs, uTXs describe the simulation's. Packing uPk 0: (ωx + i ωy, ωz + i b); 1: (u + i v,
+   w + i b), one complex pair of fields per texel, so one 2N FFT serves every view. */
+const PAD=ONE+`uniform sampler2D uUA, uUB; uniform int uNs, uTXs, uPk;
+void main(){
+  ivec3 v=vox(ivec2(gl_FragCoord.xy)); ivec3 k=ivec3(kw(v.x),kw(v.y),kw(v.z)); int h=uNs/2;
+  if(abs(k.x)>=h||abs(k.y)>=h||abs(k.z)>=h){ o=vec4(0.0); return; }
+  ivec3 q=(k+uNs)%uNs; ivec2 p=ivec2(q.x+(q.z%uTXs)*uNs, q.y+(q.z/uTXs)*uNs);
+  vec4 A=texelFetch(uUA,p,0), B=texelFetch(uUB,p,0); vec2 uh=A.xy, vh=A.zw, wh=B.xy, bh=B.zw; vec3 kk=vec3(k);
+  if(uPk==1){ o=vec4(uh+I(vh), wh+I(bh)); return; }
+  vec2 ox=I(kk.y*wh-kk.z*vh), oy=I(kk.z*uh-kk.x*wh), oz=I(kk.x*vh-kk.y*uh);
+  o=vec4(ox+I(oy), oz+I(bh));
+}`;
+/* the transformed pair to the visual fields (|ω|, ωz, |u|, b), as the PHYS pass writes them */
+const MAG=ONE+`uniform sampler2D uIn; uniform int uPk;
+void main(){ vec4 c=texelFetch(uIn,ivec2(gl_FragCoord.xy),0);
+  o = uPk==1 ? vec4(0.0,0.0,length(c.xyz),c.w) : vec4(length(c.xyz),c.z,0.0,c.w); }`;
 const VOL=HEAD.replace('precision highp float;', (linF?'#define LINF\n':'')+'precision highp float;')+`
-uniform sampler2D uV; uniform mat3 uRot; uniform float uDist, uScale, uThr, uAsp; uniform int uMode;
+uniform sampler2D uV; uniform mat3 uRot; uniform float uDist, uScale, uThr, uAsp; uniform int uMode, uAnom;
+/* convection: the horizontal mean buoyancy profile at 129 heights (z = 0 to 2π), subtracted in the buoyancy slice so the
+   plumes show as anomalies */
+uniform float uBm[129];
 vec3 inferno(float t){
   t=clamp(t,0.0,1.0);
   const vec3 c0=vec3(0.0002,0.0016,-0.0194), c1=vec3(0.1065,0.5640,3.9327), c2=vec3(11.6025,-3.9728,-15.9424),
@@ -578,7 +642,11 @@ void main(){
     if(q.x<0.0||q.x>1.0){ col=vec4(0.016,0.078,0.102,1.0); return; }
     vec4 s = uMode<=2 ? slice(uN/2,q) : samp(vec3(q.x,0.5,q.y));
     if(uMode==1||uMode==4) col=vec4(div(s.y/(uScale*0.5)),1.0);
-    else if(uMode==3) col=vec4(div(s.w/(uScale*0.6)),1.0);
+    else if(uMode==3){ float bb=s.w;
+      if(uAnom==1){ float zq=fract(q.y-0.5/float(uN))*128.0; int i=int(floor(zq)); bb-=mix(uBm[i],uBm[min(i+1,128)],zq-float(i)); }
+      col=vec4(div(bb/(uScale*0.6)),1.0);
+      /* dashed lines at the centers of the heating (lower) and cooling (upper) slabs */
+      if(uAnom==1){ float px=fwidth(q.y)*0.8; if((abs(q.y-0.5/float(uN)-0.25)<px||abs(q.y-0.5/float(uN)-0.75)<px)&&fract(q.x*24.0)<0.5) col.rgb=mix(col.rgb,vec3(0.25),0.6); } }
     else col=vec4(inferno(s.z/uScale),1.0);
     return;
   }
@@ -589,15 +657,25 @@ void main(){
   vec3 bg=vec3(0.016,0.078,0.102)+0.03*(1.0-length(ndc)*0.5);
   if(tn>tf||tf<0.0){ col=vec4(bg,1.0); return; }
   tn=max(tn,0.0);
-  const int STEPS=160;
-  float dt=(tf-tn)/float(STEPS);
+  /* Steps along this ray: at least 1.5 per grid cell of the field drawn, and at least 72 per box unit so a step stays
+     under about a tenth of the opacity of a solid tube (fewer give visible grain from the jitter). The count follows
+     the field and the path length, not the pixel count: a sharper canvas costs only its extra pixels. The opacity
+     per unit length below does not depend on the step. */
+  const int MAXS=352;
+  int ns=int(clamp(ceil((tf-tn)*max(72.0,0.75*float(uN))),24.0,float(MAXS)));
+  float dt=(tf-tn)/float(ns);
   vec3 acc=vec3(0.0); float al=0.0;
   float jit=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);
-  for(int i=0;i<STEPS;i++){
+  for(int i=0;i<MAXS;i++){
+    if(i>=ns) break;
     float tt=tn+(float(i)+jit)*dt; vec3 pos=ro+rd*tt;
     vec4 s=samp(vec3(pos.x,pos.z,pos.y)*0.5+0.5);
     float m=s.x/uScale;
-    float d=smoothstep(uThr,uThr+0.25,m);
+    /* Opacity ramps in smoothly from half the threshold and saturates well above it (with a higher opacity per unit
+       length to keep the same overall look), instead of over a narrow band just above it. Near-threshold vorticity,
+       which oscillates at f or N with the waves in the rotating and stratified experiments, then fades in and out
+       instead of blinking: about 30% less frame-to-frame flicker there. */
+    float d=smoothstep(0.5*uThr,uThr+0.8,m)*1.8;
     if(d>0.0){
       float a=1.0-exp(-d*dt*9.0);
       vec3 c=inferno(0.35+0.65*clamp((m-uThr)/(1.0-uThr),0.0,1.0));
@@ -621,7 +699,7 @@ const vso=sh(gl.VERTEX_SHADER,VS);
 function prog(fs){ const p=gl.createProgram(); gl.attachShader(p,vso); gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs)); gl.linkProgram(p);
   if(!gl.getProgramParameter(p,gl.LINK_STATUS)) fatal('Link error: '+gl.getProgramInfoLog(p));
   const L={}; return {p,u:n=>(n in L)?L[n]:(L[n]=gl.getUniformLocation(p,n))}; }
-const PR={fft:prog(FFT),prep:prog(PREP),phys:prog(PHYS),sets:prog(SETS),upd:prog(UPD),init:prog(INIT),red:prog(RED0),vol:prog(VOL)};
+const PR={fft:prog(FFT),prep:prog(PREP),phys:prog(PHYS),sets:prog(SETS),upd:prog(UPD),init:prog(INIT),red:prog(RED0),vol:prog(VOL),pad:prog(PAD),mag:prog(MAG)};
 
 let pool=[], fbCache=new Map(), T={};
 function mkTex(w,h,filt){ const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t);
@@ -647,27 +725,33 @@ function alloc(){
   T.s=[mkTex(AW,AH,n),mkTex(AW,AH,n)];
   T.NA=[mkTex(AW,AH,n),mkTex(AW,AH,n),mkTex(AW,AH,n)]; T.NB=[mkTex(AW,AH,n),mkTex(AW,AH,n),mkTex(AW,AH,n)];
   T.red=[]; let w=AW,h=AH; while(w>1||h>1){ w=Math.max(1,w>>1); h=Math.max(1,h>>1); T.red.push(mkTex(w,h,n)); }
-  cur=0; hist=[0,1,2];
+  cur=0; hist=[0,1,2]; T.U2=null; upValid=false;
   if(N>64&&gl.getError()===gl.OUT_OF_MEMORY){ N=64; $('grid').value=N; alloc(); flash('There is not enough graphics memory for 128³ on this device, so the grid is 64³.'); }
 }
 let cur=0, hist=[0,1,2];
-function use(pr,targets){ gl.useProgram(pr.p);
+function use(pr,targets,n=N,tx_=TX){ gl.useProgram(pr.p);
   if(targets){ const f=fbo(targets); gl.bindFramebuffer(gl.FRAMEBUFFER,f.fb); gl.viewport(0,0,f.w,f.h); }
   else { gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,canvas.width,canvas.height); }
-  gl.uniform1i(pr.u('uN'),N); gl.uniform1i(pr.u('uTX'),TX); }
+  gl.uniform1i(pr.u('uN'),n); gl.uniform1i(pr.u('uTX'),tx_); }
 function tx(pr,name,unit,t){ gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(gl.TEXTURE_2D,t.tex); gl.uniform1i(pr.u(name),unit); }
 const tri=()=>gl.drawArrays(gl.TRIANGLES,0,3);
-function fft3(src,sign,dst){
-  const lg=Math.log2(N), pr=PR.fft; let k=0, s=src; const total=3*lg;
+function fft3(src,sign,dst,n=N,tx_=TX,sc=T.s){
+  const lg=Math.log2(n), pr=PR.fft; let k=0, s=src; const total=3*lg;
   for(let d=0;d<3;d++) for(let st=1;st<=lg;st++){
-    k++; const last=k===total; const out=last?dst:(s===T.s[0]?T.s[1]:T.s[0]);
-    use(pr,[out]); tx(pr,'uIn',0,s); gl.uniform1i(pr.u('uDim'),d); gl.uniform1i(pr.u('uSub'),1<<st); gl.uniform1f(pr.u('uSign'),sign); tri(); s=out; }
+    k++; const last=k===total; const out=(last&&dst)?dst:(s===sc[0]?sc[1]:sc[0]);
+    use(pr,[out],n,tx_); tx(pr,'uIn',0,s); gl.uniform1i(pr.u('uDim'),d); gl.uniform1i(pr.u('uSub'),1<<st); gl.uniform1f(pr.u('uSign'),sign); tri(); s=out; }
+  return s;
 }
 function specCommon(pr){ gl.uniform1f(pr.u('uKc'),N/3); gl.uniform1f(pr.u('uNorm'),1/(N*N*N)); }
 
 /* ---------- physics ---------- */
 const L_=()=>LESSONS[lesson];
-const Lref=()=>L_().kind===1?1/L_().kf:L_().kind===0?1:1/3;
+const Lref=()=>L_().kind===1?1/L_().kf:L_().kind===0||L_().kind===4?1:1/3;
+/* Convection (kind 4): the heating and cooling slabs are H = π apart (box units, L = 1, so H = π L), each a Gaussian of
+   width sg, and each passes a buoyancy flux B (heating integrated over its slab). B = 1/π makes the convective
+   velocity scale w* = (B H)^(1/3) equal to 1, so U = w* and the flux Rayleigh number B H⁴/(ν κ²) is (π Re)³. */
+const CONV={sg:0.3, B:1/Math.PI, H:Math.PI};
+const isConv=()=>L_().kind===4;
 const nu=()=>1*Lref()/prm.re;
 /* the clock shown to the student: model time is in box units (box = 2π, U = 1); one eddy turnover L/U is Lref of them */
 function uiClock(){ return t/Lref(); }
@@ -685,7 +769,8 @@ function step(){
   fft3(T.P1,1,T.P1); fft3(T.P2,1,T.P2);
   pr=PR.phys; use(pr,[T.Q,T.G,T.VIS]); tx(pr,'uP1',0,T.P1); tx(pr,'uP2',1,T.P2);
   gl.uniform1f(pr.u('uFa'),L.kind===1?nu()*L.kf*L.kf:0); gl.uniform1f(pr.u('uKf'),L.kf||0);
-  gl.uniform1f(pr.u('uF'),fcor()); gl.uniform1f(pr.u('uN2'),nbv()**2); tri();
+  gl.uniform1f(pr.u('uF'),fcor()); gl.uniform1f(pr.u('uN2'),nbv()**2);
+  const cv=L.kind===4; gl.uniform1f(pr.u('uBk'),cv&&nbv()===0?1:0); gl.uniform1f(pr.u('uQ'),cv?CONV.B/(CONV.sg*Math.sqrt(2*Math.PI)):0); gl.uniform1f(pr.u('uSg'),CONV.sg); tri();
   fft3(T.Q,-1,T.Q); fft3(T.G,-1,T.G);
   const c=abW(nab,dt,dtH[0],dtH[1]);
   const nx=1-cur, h0=hist[0], h1=hist[1], h2=hist[2];
@@ -695,13 +780,13 @@ function step(){
   gl.uniform3f(pr.u('uC'),...c); gl.uniform1f(pr.u('uDt'),dt); gl.uniform1f(pr.u('uLag1'),dtH[0]); gl.uniform1f(pr.u('uLag2'),dtH[0]+dtH[1]);
   gl.uniform1f(pr.u('uNu'),nu()); gl.uniform1f(pr.u('uFilt'),36.0);
   gl.uniform1f(pr.u('uFc'),fcor()); gl.uniform1f(pr.u('uNb'),nbv()); tri();
-  cur=nx; hist=[h2,h0,h1]; nab++; t+=dt; dtH=[dt,dtH[0]];
+  cur=nx; hist=[h2,h0,h1]; nab++; nStep++; t+=dt; dtH=[dt,dtH[0]]; upDirty=true;
 }
 function refreshVis(){
   let pr=PR.prep; use(pr,[T.P1,T.P2]); tx(pr,'uUA',0,T.UA[cur]); tx(pr,'uUB',1,T.UB[cur]); tri();
   fft3(T.P1,1,T.P1); fft3(T.P2,1,T.P2);
   pr=PR.phys; use(pr,[T.Q,T.G,T.VIS]); tx(pr,'uP1',0,T.P1); tx(pr,'uP2',1,T.P2); gl.uniform1f(pr.u('uFa'),0);
-  gl.uniform1f(pr.u('uF'),0); gl.uniform1f(pr.u('uN2'),0); tri();
+  gl.uniform1f(pr.u('uF'),0); gl.uniform1f(pr.u('uN2'),0); gl.uniform1f(pr.u('uBk'),0); gl.uniform1f(pr.u('uQ'),0); tri();
 }
 const rb=new Float32Array(4);
 function measure(){
@@ -709,7 +794,22 @@ function measure(){
   for(const r of T.red){ use(pr,[r]); tx(pr,'uS',0,src); tri(); src=r; }
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo([src]).fb); gl.readPixels(0,0,1,1,gl.RGBA,gl.FLOAT,rb); return [...rb];
 }
-function retune(){ stats=measure(); const umax=Math.max(stats[2],0.05), wmax=Math.max(fcor(),nbv());
+/* Color scale for the picture and the colorbar. stats holds the largest |ω|, |ωz|, speed and |b| on the grid, measured
+   every 8 frames (it also sets the time step). Drawing with it directly made the whole picture jump in brightness
+   (and the vortex tubes, cut at a fraction of the maximum, grow or vanish) each time it was measured, a visible pulse
+   7 or 8 times a second. The picture uses dispSc instead, which follows stats smoothly, a little each frame. So that
+   it does not lag while the maximum grows fast (the Taylor-Green transition), it follows the trend of the last two
+   measurements, extrapolated over the time steps taken since then (at most the length of that interval, and by a
+   factor between 0.6 and 1.7). */
+let dispSc=null, nStep=0, meas={n:0,dn:0,rate:[1,1,1,1]};
+function noteStats(old){ const dn=nStep-meas.n;
+  meas.rate=stats.map((v,i)=>dn>0&&old&&old[i]>0&&v>0&&Number.isFinite(v)?Math.pow(v/old[i],1/dn):1); meas.n=nStep; meas.dn=dn; }
+function dispTick(){ convSc.d+=(convSc.t-convSc.d)*(convSc.d>0?0.12:1);
+  if(!dispSc||!dispSc.every(Number.isFinite)){ dispSc=stats.slice(); return; }
+  const k=Math.min(nStep-meas.n,meas.dn);
+  for(let i=0;i<4;i++){ const g=stats[i]*Math.min(1.7,Math.max(0.6,Math.pow(meas.rate[i],k))); if(Number.isFinite(g)) dispSc[i]+=(g-dispSc[i])*0.12; } }
+const dsc=i=>(dispSc||stats)[i];
+function retune(){ const old=stats; stats=measure(); noteStats(old); const umax=Math.max(stats[2],0.05), wmax=Math.max(fcor(),nbv(),isConv()?Math.sqrt(stats[3]/CONV.sg):0);
   const d=Math.min(0.35*(2*Math.PI/N)/umax,0.1,wmax>0?1.0/wmax:1);
   dt= nab>0 ? Math.min(d,1.25*dt) : d; }   /* grow the step gently, so the variable-step weights stay well behaved */
 /* Initial fields are built from Fourier modes with a seeded random generator, so every reset of an experiment gives
@@ -737,6 +837,7 @@ function initModes(kind){
   if(kind===2) return [...scaleTo(shellModes(rng(20262),1.5,4.5,{spec:vkSpec,flat:true}),0.5),
                        ...scaleTo(shellModes(rng(20263),1.5,4.5,{spec:vkSpec,noFlat:true}),NOISE2D)];
   if(kind===1) return scaleTo(shellModes(rng(20264),1.5,4.5,{spec:vkSpec}),1e-3);
+  if(kind===4) return scaleTo(shellModes(rng(20265),1.5,4.5,{spec:vkSpec}),1e-4);        /* convection: starts nearly at rest */
   return scaleTo(shellModes(rng(20260),1.5,3.5,{spec:()=>1}),1e-8);                       /* Taylor-Green: tiny noise to break symmetry */
 }
 let NOISE2D=2e-6*0.5;   /* energy of the 3D noise in "A 2D flow in a 3D box": two millionths of the total */
@@ -752,7 +853,7 @@ function initState(){
   tx(pr,'uM',0,{tex:modeTex}); gl.uniform1i(pr.u('uNM'),nm); tri();
   fft3(T.Q,-1,T.Q);
   const s=PR.sets; use(s,[T.UA[cur],T.UB[cur]]); specCommon(s); tx(s,'uH',0,T.Q); tri();
-  t=0; nab=0; lastE=null; E0=null; refreshVis(); retune(); spectrum(true);
+  t=0; nab=0; lastE=null; E0=null; upDirty=true; upValid=false; refreshVis(); retune(); dispSc=null; meas.rate=[1,1,1,1]; meas.dn=0; spectrum(true);
 }
 
 /* ---------- spectrum and dissipation (CPU, from a readback) ---------- */
@@ -761,27 +862,37 @@ function spectrum(force){
   if(!bufA||bufA.length!==AW*AH*4){ bufA=new Float32Array(AW*AH*4); bufB=new Float32Array(AW*AH*4); }
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo([T.UA[cur]]).fb); gl.readPixels(0,0,AW,AH,gl.RGBA,gl.FLOAT,bufA);
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo([T.UB[cur]]).fb); gl.readPixels(0,0,AW,AH,gl.RGBA,gl.FLOAT,bufB);
-  const kmax=Math.floor(N/2), E=new Float64Array(kmax+2); let Ek=0, Ep=0, Zs=0, Skz=0, Skh=0;
-  const kw=i=>i<N/2?i:i-N, n2=nbv()**2;
+  const kmax=Math.floor(N/2), E=new Float64Array(kmax+2); let Ek=0, Ep=0, Zs=0, Skz=0, Skh=0, Wb=0;
+  const kw=i=>i<N/2?i:i-N, n2=nbv()**2, cvS=isConv(), bz=[]; let Bp=0;
   for(let py=0;py<AH;py++) for(let px=0;px<AW;px++){
     const i=4*(py*AW+px), x=px%N, y=py%N, z=Math.floor(px/N)+Math.floor(py/N)*TX;
     const e=0.5*(bufA[i]**2+bufA[i+1]**2+bufA[i+2]**2+bufA[i+3]**2+bufB[i]**2+bufB[i+1]**2);
     const ep=n2>0?0.5*(bufB[i+2]**2+bufB[i+3]**2)/n2:0;
+    Wb+=bufB[i]*bufB[i+2]+bufB[i+1]*bufB[i+3];     /* <w b>, by Parseval */
+    if(cvS){ if(x===0&&y===0){ const kz=z<N/2?z:z-N; bz.push([kz,bufB[i+2],bufB[i+3]]); } else Bp+=bufB[i+2]**2+bufB[i+3]**2; }
     if(e===0&&ep===0) continue;
     const kx=kw(x),ky=kw(y),kz=kw(z), k2=kx*kx+ky*ky+kz*kz, sh=Math.round(Math.sqrt(k2));
     if(sh<=kmax) E[sh]+=e; Ek+=e; Ep+=ep; Zs+=k2*(e+ep); Skz+=kz*kz*e; Skh+=(kx*kx+ky*ky)*e;
   }
   specE=E; const Et=Ek+Ep, an=Skh>0?Skz/Skh:0.5;
+  if(cvS){ for(let j=0;j<=128;j++){ const zz=2*Math.PI*j/128; let v=0; for(const [kz,re,im] of bz) v+=re*Math.cos(kz*zz)-im*Math.sin(kz*zz); convSc.prof[j]=v; }
+    convSc.t=Math.max(4*Math.sqrt(Bp),1e-6); if(force) convSc.d=convSc.t; }
   /* the time series is in turnover units: t in L/U and rates in U³/L (model rates times Lref) */
-  const lr=Lref(), tU=t/lr;
-  if(lastE!==null && t>lastE.t) DG.push({t:tU, eps:-(Et-lastE.E)/(t-lastE.t)*lr, visc:2*nu()*Zs*lr, an, ek:Ek, ep:Ep, E:Et, pes:Et>0?Ep/Et:0});
+  const lr=Lref(), tU=t/lr, cv=isConv();
+  /* convection: the kinetic energy budget dKE/dt = <wb> - dissipation, so the total dissipation (viscous plus the
+     grid-scale filter) is <wb> - dKE/dt, drawn against the energy input <wb> (the buoyancy flux, averaged between samples) */
+  if(lastE!==null && t>lastE.t){ const dt_=t-lastE.t, wbm=0.5*(Wb+lastE.wb);
+    DG.push({t:tU, eps:cv?(wbm-(Ek-lastE.ek)/dt_)*lr:-(Et-lastE.E)/dt_*lr, visc:2*nu()*Zs*lr, wb:Wb*lr, an, ek:Ek, ep:Ep, E:Et, pes:Et>0?Ep/Et:0}); }
   /* first sample after a reset or a change of Ro or Fr: no −dE/dt yet, and the dissipation line breaks here */
-  else if(lastE===null) DG.push({t:tU, eps:0, visc:2*nu()*Zs*lr, an, ek:Ek, ep:Ep, E:Et, pes:Et>0?Ep/Et:0, first:true});
+  else if(lastE===null) DG.push({t:tU, eps:0, visc:2*nu()*Zs*lr, wb:Wb*lr, an, ek:Ek, ep:Ep, E:Et, pes:Et>0?Ep/Et:0, first:true});
   if(E0===null) E0=Et;
-  lastE={t,E:Et}; specStale=false; energy=Ek; potE=Ep; aniso=an; viscDiss=2*nu()*Zs*lr;
+  lastE={t,E:Et,ek:Ek,wb:Wb}; specStale=false; energy=Ek; potE=Ep; aniso=an; viscDiss=2*nu()*Zs*lr; wbNow=Wb*lr;
   diag();
 }
-let energy=0, potE=0, aniso=0.5, viscDiss=0, E0=null;
+let energy=0, potE=0, aniso=0.5, viscDiss=0, E0=null, wbNow=0;
+/* convection's buoyancy slice: the horizontal mean profile b̄(z) (from the kx = ky = 0 modes, summed at 129 heights) and
+   the color range, 4 times the rms buoyancy anomaly (t: measured, d: eased toward it each frame, like dispSc) */
+const convSc={prof:new Float32Array(129),t:1,d:0};
 /* ---------- diagnostics: energy spectrum and energy over time ---------- */
 const dgSeries=[];
 const DG={
@@ -834,9 +945,9 @@ const DG={
   /* wavenumber shell, in cycles per length of the longer side */
   shell(mx,my,nx,ny){ const a=mx<nx/2?mx:mx-nx, b=my<ny/2?my:my-ny, L=Math.max(nx,ny); return Math.round(L*Math.hypot(a/nx,b/ny)); },
   hann(i,n){ return 0.5-0.5*Math.cos(2*Math.PI*(i+0.5)/n); },
-  /* text color, read from the page at most a few times a second; chart type size (larger in projector mode) */
+  /* text color, read from the page at most a few times a second; chart type size (follows the page's text size: 11 px at 100%, 16 px at 150%) */
   ink(){ const n=performance.now(); if(!DG._ink||n-DG._inkT>250){ DG._ink=getComputedStyle(document.body).color; DG._bg=getComputedStyle(document.body).backgroundColor; DG._inkT=n; } return DG._ink; },
-  fs(){ return document.documentElement.classList.contains('big')?16:11; },
+  fs(){ return 11+10*((typeof uiTS==='number'?uiTS:1)-1); },
   ctx(id){ const c=document.getElementById(id); if(!c) return null; const r=c.getBoundingClientRect(); if(r.width<10) return null;
     const d=Math.min(devicePixelRatio||1,2);
     if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){ c.width=Math.round(r.width*d); c.height=Math.round(r.height*d); }
@@ -1013,13 +1124,14 @@ function diag(){
   if(!specE) return; const Lx=L_(), tg=Lx.kind===0&&Math.abs(prm.re-1600)<1, strat=nbv()>0, tc=uiClock(), tm=Math.max(Lx.kind===0?20:30,tc);
   DG.spec('spec',[{E:specE,color:'#ff6f59',name:'E'}],{kmax:N/2,guides:[[-5/3,'−5/3'],[-3,'−3']],shade:N/3,k0:2,xlab:'k (cycles per box)'});
   DG.lines('ener',dgSeries,strat?[{key:'E',color:'#ff6f59',label:'total'},{key:'ek',color:DG.ink(),label:'KE'},{key:'ep',color:'#5aa9e6',dash:[5,3],label:'PE'}]:[{key:'E',color:'#ff6f59',label:'E'}],{xs:1,xlab:'t U/L',norm:'common',xr:[0,tm]});
-  DG.lines('diss',dgSeries,[{key:'eps',color:'#ff6f59',label:'total',brk:true},{key:'visc',color:DG.ink(),width:1.5,label:'viscous'}],
-    {xs:1,xlab:'t U/L',norm:'abs',yfloor:tg?0.014*1.15:0,xr:[0,tm],refs:tg?[{x:9,y:0.0127,label:'DNS peak ≈ 0.0127'}]:[],guess:Lx.guess?'Click here to mark your guess':null,title:'−dE/dt, units of U³/L'});
+  const cv=Lx.kind===4;
+  DG.lines('diss',dgSeries,[{key:'eps',color:'#ff6f59',label:'total',brk:true},{key:'visc',color:DG.ink(),width:1.5,label:'viscous'}].concat(cv?[{key:'wb',color:'#5aa9e6',dash:[5,3],label:'⟨wb⟩'}]:[]),
+    {xs:1,xlab:'t U/L',norm:'abs',yfloor:tg?0.014*1.15:0,xr:[0,tm],refs:tg?[{x:9,y:0.0127,label:'DNS peak ≈ 0.0127'}]:[],guess:Lx.guess?'Click here to mark your guess':null,title:cv?'energy in and out, units of U³/L':'−dE/dt, units of U³/L'});
   DG.lines('aniso',dgSeries,[{key:'an',color:'#ff6f59',label:'ratio'}].concat(strat?[{key:'pes',color:DG.ink(),width:1.5,label:'PE share'}]:[]),
     {xs:1,xlab:'t U/L',norm:'abs',yfloor:1.1,xr:[0,Math.max(Lx.kind===0?10:30,tc)],hl:[{y:0.5,label:'isotropic 0.5'}],ghost:false});
   $('speclegend').innerHTML='Coral: E(k) now, in arbitrary units. Dashed guides: k<sup>−5/3</sup> (3D inertial range) and k<sup>−3</sup> (2D enstrophy range). Shaded: wavenumbers removed by dealiasing.';
   $('enerlegend').textContent=(strat?'total (coral): kinetic plus potential energy. KE (solid, text color) and PE (blue dashed): its two parts. ':'E (coral): kinetic energy. ')+'1 = the largest total so far; hover for values relative to the start.'+DG.ghostNote(strat?'total':'E');
-  $('disslegend').textContent='total (coral): −dE/dt, the rate at which kinetic plus potential energy is lost. viscous (text color): the part removed by resolved viscosity and diffusion; the gap is what the grid-scale filter removes, so it shows how far Re outruns the grid. In the forced Kolmogorov case −dE/dt also includes the forcing, so read the viscous line there.'+(Lx.guess?' Click the chart to mark your guess of the peak time; click again to move it.':'')+DG.ghostNote('total');
+  $('disslegend').textContent=cv?'Kinetic energy budget, dKE/dt = ⟨wb⟩ − ε. ⟨wb⟩ (blue dashed): the buoyancy flux, the rate at which buoyancy does work on the flow (light fluid rising, heavy fluid sinking), the only energy source here. total (coral): the dissipation ε, worked out as ⟨wb⟩ − dKE/dt. viscous (text color): the part removed by resolved viscosity; the gap is what the grid-scale filter removes. Once the convection is steady the coral line sits on the blue one: all the energy buoyancy puts in is dissipated.'+DG.ghostNote('total'):'total (coral): −dE/dt, the rate at which kinetic plus potential energy is lost. viscous (text color): the part removed by resolved viscosity and diffusion; the gap is what the grid-scale filter removes, so it shows how far Re outruns the grid. In the forced Kolmogorov case −dE/dt also includes the forcing, so read the viscous line there.'+(Lx.guess?' Click the chart to mark your guess of the peak time; click again to move it.':'')+DG.ghostNote('total');
   $('anisolegend').textContent='Energy-weighted ratio of vertical to horizontal wavenumbers, over time. Isotropic turbulence sits at 0.5; tall columns push it toward 0; thin horizontal layers push it far above.'+(strat?' PE share (text color): the potential-energy fraction of the total energy, read on the same axis (0 to 1).':'');
 }
 
@@ -1030,7 +1142,7 @@ let yaw=0.6, pitch=0.45, dist=4.2, drag=null, engaged=false, span0=0;
 const pts=new Map();
 const zoomTo=d=>{ dist=Math.max(2.4,Math.min(8,d)); };
 const spanNow=()=>{ const [a,b]=[...pts.values()]; return Math.hypot(a.x-b.x,a.y-b.y); };
-canvas.addEventListener('pointerdown',e=>{ canvas.setPointerCapture(e.pointerId); engaged=true; pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+canvas.addEventListener('pointerdown',e=>{ try{ canvas.setPointerCapture(e.pointerId); }catch(err){} engaged=true; pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   drag=pts.size===1?{x:e.clientX,y:e.clientY}:null; span0=pts.size===2?spanNow():0; canvas.style.cursor='grabbing'; });
 canvas.addEventListener('pointermove',e=>{ if(!pts.has(e.pointerId)) return; pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pts.size===2){ const sp=spanNow(); if(span0>0&&sp>0) zoomTo(dist*span0/sp); span0=sp; return; }
@@ -1046,10 +1158,57 @@ canvas.addEventListener('wheel',e=>{ if(!engaged&&!e.ctrlKey&&!e.metaKey) return
 function rotMat(){ const cy=Math.cos(yaw), sy=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch);
   /* R = Ry(yaw) * Rx(-pitch), column-major for GLSL */
   return new Float32Array([cy,0,-sy, sy*sp,cp,cy*sp, sy*cp,-sp,cy*cp]); }
-function render(){
-  const pr=PR.vol; use(pr,null); tx(pr,'uV',0,T.VIS);
+/* ---------- smooth display (2×) ---------- */
+/* The picture can be drawn from the field interpolated onto a 2N grid (see PAD): twice the detail along each axis, for
+   one 2N FFT when the field has changed, on every displayed frame or every other one (smooth.every), however many
+   time steps a frame takes. It uses two textures of the 2N grid (64 MB at 64³), and is off at 128³ (a 256³ field would
+   need 0.25 GB per texture). It is on by default on the 32³ grid (phones and small devices, also when the benchmark
+   drops to 32³), updated every other frame there; on 64³ the startup benchmark turns it on where it adds less than a
+   quarter to the frame time. The checkbox under View overrides both. If the textures do not fit, it stays off. */
+let upDirty=true, upValid=false, upPk=-1;
+const smooth={user:null,auto:false,every:1,fail:0};
+const upTX=n=>n===128?16:8;
+const upPack=()=>(prm.disp===2||prm.disp===5)?1:0;
+const smoothOn=()=>N<=64&&smooth.fail!==N&&(smooth.user!==null?smooth.user:(N===32||smooth.auto));
+/* every other frame on the 32³ grid (phones and small devices), else as the benchmark decided */
+const upEvery=()=>N===32?2:smooth.every;
+function unpool(t){ gl.deleteTexture(t.tex); pool=pool.filter(x=>x!==t);
+  for(const [k,f] of fbCache) if(k.split(',').includes(String(t.id))){ gl.deleteFramebuffer(f.fb); fbCache.delete(k); } }
+function upAlloc(){ if(T.U2) return true; if(N>64) return false;
+  const n=2*N, t2=upTX(n), w=n*t2, h=n*n/t2, mx=gl.getParameter(gl.MAX_TEXTURE_SIZE); if(w>mx||h>mx) return false;
+  for(let i=0;i<8&&gl.getError()!==gl.NO_ERROR;i++);
+  const f=linF?gl.LINEAR:gl.NEAREST, U=[mkTex(w,h,f),mkTex(w,h,f)];
+  if(gl.getError()===gl.OUT_OF_MEMORY){ U.forEach(unpool); return false; }
+  T.U2=U; T.U2v=U[0]; upValid=false; return true; }
+function upsample(){
+  const n=2*N, t2=upTX(n), pk=upPack(), [X,Y]=T.U2;
+  let pr=PR.pad; use(pr,[X],n,t2); tx(pr,'uUA',0,T.UA[cur]); tx(pr,'uUB',1,T.UB[cur]);
+  gl.uniform1i(pr.u('uNs'),N); gl.uniform1i(pr.u('uTXs'),TX); gl.uniform1i(pr.u('uPk'),pk); tri();
+  const out=fft3(X,1,null,n,t2,[X,Y]), vis=out===X?Y:X;     /* the two textures take turns */
+  pr=PR.mag; use(pr,[vis],n,t2); tx(pr,'uIn',0,out); gl.uniform1i(pr.u('uPk'),pk); tri(); T.U2v=vis;
+  upPk=pk; upDirty=false; upValid=true; }
+/* bring the 2N field up to date before drawing (at once after a reset, a new grid or another view; otherwise on
+   every smooth.every-th frame while the flow runs) */
+function upMaybe(){ if(!smoothOn()) return;
+  if(!T.U2&&!upAlloc()){ smooth.fail=N; smooth.user=null; smoothUI(); return; }   /* no room: off on this grid */
+  if(!upValid||upPk!==upPack()||(upDirty&&frames%upEvery()===0)) upsample(); }
+function smoothUI(){ const c=$('smooth'); if(!c) return; c.checked=smoothOn(); c.disabled=N>64||smooth.fail===N;
+  c.parentElement.title=N>64?'Not available on the 128³ grid.':'Draws the field interpolated onto a grid twice as fine in each direction (spectral interpolation); the simulation itself is unchanged.'; }
+/* what the smooth display would cost (ms): the 2N transform, and drawing from the finer field minus drawing from the
+   simulation grid, each timed off screen with the GPU work waited for */
+function smoothCost(){ if(!upAlloc()) return null;
+  const tex=mkTex(canvas.width,canvas.height,gl.NEAREST), tg=fbo([tex]), px=new Float32Array(4);
+  const sync=()=>{ gl.bindFramebuffer(gl.FRAMEBUFFER,tg.fb); gl.readPixels(0,0,1,1,gl.RGBA,gl.FLOAT,px); };
+  const time=f=>{ f(); sync(); const t0=performance.now(); for(let i=0;i<3;i++) f(); sync(); return (performance.now()-t0)/3; };
+  const up=time(upsample), r2=time(()=>render(tg,true)), r1=time(()=>render(tg,false));
+  unpool(tex); return {up,draw:r2-r1}; }
+function render(tg,up){
+  if(up===undefined) up=smoothOn()&&!!T.U2&&upValid&&upPk===upPack();
+  const pr=PR.vol; use(pr,null,up?2*N:N,up?upTX(2*N):TX); tx(pr,'uV',0,up?T.U2v:T.VIS);
+  if(tg){ gl.bindFramebuffer(gl.FRAMEBUFFER,tg.fb); gl.viewport(0,0,tg.w,tg.h); }
   gl.uniformMatrix3fv(pr.u('uRot'),false,rotMat()); gl.uniform1f(pr.u('uDist'),dist);
-  const sc=prm.disp===0?stats[0]:(prm.disp===1||prm.disp===4)?stats[1]:prm.disp===3?stats[3]:stats[2];
+  const an=prm.disp===3&&isConv(), sc=an?convSc.d:dsc(prm.disp===0?0:(prm.disp===1||prm.disp===4)?1:prm.disp===3?3:2);
+  gl.uniform1i(pr.u('uAnom'),an?1:0); if(an) gl.uniform1fv(pr.u('uBm'),convSc.prof);
   gl.uniform1f(pr.u('uScale'),Math.max(sc,1e-6));
   gl.uniform1f(pr.u('uThr'),prm.thr); gl.uniform1f(pr.u('uAsp'),canvas.width/canvas.height); gl.uniform1i(pr.u('uMode'),prm.disp); tri(); }
 
@@ -1057,8 +1216,8 @@ function render(){
 const reFromS=s=>Math.round(10**(s/1000*4))||1, sFromRe=r=>1000*Math.log10(r)/4;
 const nFromS=s=>s>=1000?Infinity:+(10**(-1.5+3*s/1000)).toPrecision(2), sFromN=v=>Number.isFinite(v)?1000*(Math.log10(v)+1.5)/3:1000;
 const fmtN=v=>Number.isFinite(v)?String(v):'∞ (off)';
-function setRo(v){ if(v!==prm.ro){ lastE=null; specStale=true; nab=0; } prm.ro=v; $('s_ro').value=sFromN(v); $('v_ro').textContent=fmtN(v); retune(); readouts(); }
-function setFr(v){ if(v!==prm.fr){ lastE=null; specStale=true; nab=0; } prm.fr=v; $('s_fr').value=sFromN(v); $('v_fr').textContent=fmtN(v); retune(); readouts(); }
+function setRo(v){ if(v!==prm.ro){ lastE=null; specStale=true; nab=0; } prm.ro=v; $('s_ro').value=sFromN(v); $('v_ro').textContent=fmtN(v); retune(); readouts(); wavesUI(); }
+function setFr(v){ if(v!==prm.fr){ lastE=null; specStale=true; nab=0; } prm.fr=v; $('s_fr').value=sFromN(v); $('v_fr').textContent=fmtN(v); retune(); readouts(); wavesUI(); }
 $('s_ro').addEventListener('input',e=>setRo(nFromS(+e.target.value)));
 $('s_fr').addEventListener('input',e=>setFr(nFromS(+e.target.value)));
 const chipVals=v=>v.map(x=>x===0?Infinity:x);
@@ -1068,13 +1227,26 @@ const fmtRe=r=>r>=1000?Math.round(r).toLocaleString('en-US'):String(+r.toPrecisi
 function setRe(r){ prm.re=r; $('s_re').value=sFromRe(r); $('v_re').textContent=fmtRe(r); readouts(); }
 $('s_re').addEventListener('input',e=>{ setRe(reFromS(+e.target.value)); });
 $('s_thr').addEventListener('input',e=>{ prm.thr=+e.target.value; $('v_thr').textContent=(prm.thr*100).toFixed(0)+'% of max'; });
-$('s_steps').addEventListener('input',e=>{ prm.steps=+e.target.value; $('v_steps').textContent=prm.steps; });
+function setSteps(n){ prm.steps=n; $('s_steps').value=n; $('v_steps').textContent=n; wavesUI(); }
+$('s_steps').addEventListener('input',e=>{ const n=+e.target.value; if(n>1) wavesFast=n; setSteps(n); });
+/* With rotation or stratification the time step is held to about 1/f or 1/N, so at 3 steps per frame the fastest
+   waves turn 2 to 3 radians between frames (close to half a period) and the picture flickers; at 1 step per frame
+   they turn about 1 radian and show as waves. The Waves button switches between 1 step per frame (smooth) and the
+   last faster setting (fast, 3 unless the slider was moved), for getting through a run in class. */
+let wavesFast=3;
+function wavesUI(){ const b=$('b_waves'); if(!b) return; b.hidden=!(fcor()>0||nbv()>0);
+  const sm=prm.steps===1; b.textContent=sm?'Waves: smooth':'Waves: fast'; b.setAttribute('aria-pressed',String(!sm));
+  b.title=sm?`1 step per frame: the waves show smoothly. Click for ${wavesFast} steps per frame (faster run, the waves flicker).`
+            :`${prm.steps} steps per frame: faster run, but the waves flicker. Click for 1 step per frame (smooth waves).`; }
+$('b_waves').addEventListener('click',()=>{ if(prm.steps===1) setSteps(wavesFast); else { wavesFast=prm.steps; setSteps(1); }
+  flash(prm.steps===1?'1 step per frame: the waves show smoothly; the run takes longer.':`${prm.steps} steps per frame: the run goes faster; the waves flicker.`); });
 $('spin').addEventListener('change',e=>prm.spin=e.target.checked);
+$('smooth').addEventListener('change',e=>{ smooth.user=e.target.checked; upDirty=true; smoothUI(); });
 $('disp').addEventListener('change',e=>prm.disp=+e.target.value);
-$('grid').addEventListener('change',e=>{ bench.done=true; N=+e.target.value; alloc(); reset(); });
+$('grid').addEventListener('change',e=>{ if(!bench.done) bench=benchNew({fixed:true}); N=+e.target.value; alloc(); reset(); smoothUI(); });
 $('chips').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; setRe(+b.dataset.re); reset(); });
 function syncUI(){ setRe(prm.re); $('s_thr').value=prm.thr; $('v_thr').textContent=(prm.thr*100).toFixed(0)+'% of max';
-  $('s_steps').value=prm.steps; $('v_steps').textContent=prm.steps; $('disp').value=prm.disp; $('grid').value=N; $('spin').checked=prm.spin;
+  setSteps(prm.steps); $('disp').value=prm.disp; $('grid').value=N; $('spin').checked=prm.spin; smoothUI();
   const L=L_(); $('redef').textContent=`Re = U L / ν, with ${L.Ldef}. Moving the slider changes ν. The clock and every time on this page count eddy turnover times L/U.`;
   $('chips').innerHTML=L.chips.map(r=>`<button data-re="${r}">Re ${fmtRe(r)}</button>`).join('');
   setRo(prm.ro); setFr(prm.fr);
@@ -1082,7 +1254,7 @@ function syncUI(){ setRe(prm.re); $('s_thr').value=prm.thr; $('v_thr').textConte
   $('rochips').innerHTML=opts.map(v=>`<button data-v="${v}">Ro ${v||'∞'}</button>`).join('');
   $('frchips').innerHTML=opts.map(v=>`<button data-v="${v}">Fr ${v||'∞'}</button>`).join(''); }
 function loadLesson(i){
-  lesson=(i+LESSONS.length)%LESSONS.length; const L=L_(); prm.re=L.re; prm.ro=L.ro??Infinity; prm.fr=L.fr??Infinity; prm.disp=L.disp??0; prm.steps=L.steps??2;
+  lesson=(i+LESSONS.length)%LESSONS.length; const L=L_(); prm.re=L.re; prm.ro=L.ro??Infinity; prm.fr=L.fr??Infinity; prm.disp=L.disp??0; prm.steps=L.steps??2; wavesFast=3;
   $('preset').value=lesson; $('lnum').textContent=`Experiment ${lesson+1} of ${LESSONS.length}`;
   $('ltitle').textContent=L.t; uiCard(L);
   syncUI(); reset(); uiStart(L);
@@ -1109,9 +1281,13 @@ function readouts(){
     ['Froude number Fr', fmtN(prm.fr)+(nU>0?`  (N = ${nU.toPrecision(3)} U/L, buoyancy period ${(2*Math.PI/nU).toPrecision(2)} L/U)`:'')],
     ...(nbv()>0?[['Buoyancy Reynolds number Re·Fr²', (prm.re*prm.fr*prm.fr).toPrecision(3)+(prm.re*prm.fr*prm.fr<1?' (layers stay smooth)':' (layers can become turbulent)')]]:[]),
     ...(fcor()>0&&nbv()>0?[['Vortex aspect ratio f/N', (fcor()/nbv()).toPrecision(2)]]:[]),
+    ...(isConv()?[['Flux Rayleigh number Ra_F = B H⁴/(νκ²) = (π Re)³', ((Math.PI*prm.re)**3).toExponential(1).replace('e+',' × 10^')]].concat(
+      [['Buoyancy flux ⟨wb⟩ now (energy in)', `${wbNow.toPrecision(2)} U³/L (B = w*³/H = ${(1/Math.PI).toPrecision(2)} at the slabs)`],
+       ['Dissipation ε now (energy out)', eps?`${eps.toPrecision(2)} U³/L`:'n/a'],
+       ...(fU>0?[['Convective Rossby number w*/(f H) = Ro/π', (prm.ro/Math.PI).toPrecision(2)+(prm.ro/Math.PI<0.3?' (rotation dominates: columnar plumes)':'')]]:[])]):[]),
     ['Kinetic energy now', energy.toPrecision(3)],
     ...(nbv()>0?[['Potential energy now', potE.toPrecision(3)]]:[]),
-    ['Total energy relative to the start', E0>0?((energy+potE)/E0).toFixed(3):'n/a'],
+    ...(isConv()?[]:[['Total energy relative to the start', E0>0?((energy+potE)/E0).toFixed(3):'n/a']]),
     ['Anisotropy ⟨kz²⟩/⟨kh²⟩', aniso.toPrecision(2)+' (isotropic 0.5)'],
     ['Kolmogorov scale η = (ν³/ε)^¼', eta?eta.toPrecision(2)+' L':'n/a'],
     ['Resolution k_max·η', eta?`${(kmax*eta*lr).toFixed(2)}${kmax*eta*lr<1?' (grid coarser than η: filter acts as a subgrid model)':' (resolved)'}`:'n/a'],
@@ -1124,12 +1300,14 @@ function hud(fps){ const ex=(fcor()>0?`  ·  Ro = <b>${prm.ro}</b>`:'')+(nbv()>0
 /* colorbar for the current display: the capture module draws it on screen and into saved pictures and videos */
 /* vorticity (1/time) and buoyancy (length/time²) are stored in box units; times Lref gives U/L and U²/L */
 function cbarSpec(){ const d=prm.disp, lr=Lref(), n=v=>String(+Math.max(v,1e-6).toPrecision(2));
-  if(d===1||d===4){ const a=n(0.5*stats[1]*lr), w=fcor()>0?['anticyclonic','cyclonic']:['clockwise','counterclockwise'];
+  if(d===1||d===4){ const a=n(0.5*dsc(1)*lr), w=fcor()>0?['anticyclonic','cyclonic']:['clockwise','counterclockwise'];
     return {map:'div',name:'Vertical vorticity'+(fcor()>0?'':' (seen from above)')+', in units of U/L',lo:`−${a}`,mid:'0',hi:`+${a}`,neg:w[0],pos:w[1]}; }
-  if(d===3){ const a=n(0.6*stats[3]*lr); return {map:'div',name:'Buoyancy, in units of U²/L',lo:`−${a}`,mid:'0',hi:`+${a}`,neg:'dense',pos:'light'}; }
-  if(d===2||d===5) return {map:'inferno',name:'Speed, in units of U',lo:'0',hi:n(stats[2])};
-  /* vortex tubes: drawn from the threshold (left end) to the largest |ω| (right end); weaker vorticity is transparent */
-  if(d===0) return {map:'inferno',name:'Vorticity magnitude |ω|, in units of U/L',lo:n(prm.thr*stats[0]*lr),hi:n(stats[0]*lr),neg:'threshold',pos:'largest'};
+  if(d===3&&isConv()){ const a=n(0.6*convSc.d*lr); return {map:'div',name:'Buoyancy anomaly, in units of U²/L',lo:`−${a}`,mid:'0',hi:`+${a}`,neg:'dense',pos:'light'}; }
+  if(d===3){ const a=n(0.6*dsc(3)*lr); return {map:'div',name:'Buoyancy, in units of U²/L',lo:`−${a}`,mid:'0',hi:`+${a}`,neg:'dense',pos:'light'}; }
+  if(d===2||d===5) return {map:'inferno',name:'Speed, in units of U',lo:'0',hi:n(dsc(2))};
+  /* vortex tubes: colored from the threshold (left end) to the largest |ω| (right end); weaker vorticity fades out, to
+     fully transparent at half the threshold */
+  if(d===0) return {map:'inferno',name:'Vorticity magnitude |ω|, in units of U/L',lo:n(prm.thr*dsc(0)*lr),hi:n(dsc(0)*lr),neg:'threshold',pos:'largest'};
   return null; }
 /* settings an address can carry: ns3d.html#lesson=5&re=1600&ro=0.1 (ro or fr = inf switches it off) */
 const numInf=v=>/^(inf|∞|infinity)$/i.test(String(v).trim())?Infinity:+v;
@@ -1143,21 +1321,67 @@ function reset(){ uiFold(); DG.reset(); initState(); readouts(); }
 
 /* ---------- loop ---------- */
 let lastKey='';
-function resize(){ const [w,h]=uiFit(0);
-  const key=w+'x'+h; if(key===lastKey) return; lastKey=key; canvas.style.width=w+'px'; canvas.style.height=h+'px';
-  const d=Math.min(devicePixelRatio||1,1.25); canvas.width=Math.round(w*d); canvas.height=Math.round(h*d); }
-let tPrev=performance.now(), fps=0, acc=0, cnt=0, bench={n:0,ms:0,done:false};
+/* Canvas pixel density: a governor picks 1, 1.25, 1.5 or 2 pixels per CSS pixel (never more than the screen has). It
+   starts at 1.25 once the startup benchmark is done, steps up while frames keep pace with the display, and down when
+   they fall well behind. A step down that does not speed the frames up is undone (then drawing is not what limits the
+   frame rate, the simulation is); otherwise the level left is blocked for a while, twice as long each time (10 s,
+   20 s, ... up to 5 min), so the density does not swing back and forth. It never changes the simulation grid. */
+const GOV={lv:[1,1.25,1.5,2].filter(l=>l<=Math.max(1,devicePixelRatio||1)), i:0, win:[], vs:16.7, probe:null, fastN:0,
+  block:{}, back:{}, lockDown:false};
+GOV.i=Math.max(0,GOV.lv.filter(l=>l<=1.25).length-1);
+const recording=()=>{ const b=$('b_rec'); return !!b&&b.classList.contains('rec'); };
+function govTick(ms){
+  if(!bench.done||paused||document.hidden||recording()||!(ms>0&&ms<1000)){ GOV.win.length=0; return; }
+  GOV.win.push(ms); if(GOV.win.length<30) return;
+  const m=GOV.win.slice().sort((a,b)=>a-b)[15], now=performance.now(); GOV.win.length=0;
+  GOV.vs=Math.min(GOV.vs,Math.max(m,6));                       /* the display's frame interval: the fastest window seen */
+  const slow=m>Math.max(1.35*GOV.vs+2,20), fast=m<1.12*GOV.vs+1;
+  GOV.fastN=fast?GOV.fastN+1:0; if(fast) GOV.lockDown=false;
+  const pb=GOV.probe; GOV.probe=null;
+  if(pb&&m>0.9*pb.m){ GOV.i=pb.from; GOV.lockDown=true; GOV.block[GOV.lv[pb.from]]=0; GOV.back[GOV.lv[pb.from]]=pb.back; return; }
+  if(slow&&GOV.i>0&&!GOV.lockDown){ const l=GOV.lv[GOV.i];
+    GOV.probe={from:GOV.i,m,back:GOV.back[l]}; GOV.back[l]=Math.min(2*(GOV.back[l]||5000),300000); GOV.block[l]=now+GOV.back[l]; GOV.i--; return; }
+  if(GOV.fastN>=2&&GOV.i<GOV.lv.length-1&&now>(GOV.block[GOV.lv[GOV.i+1]]||0)){ GOV.i++; GOV.fastN=0; }
+}
+function resize(){ const [w,h]=uiFit(0), d=Math.min(devicePixelRatio||1,GOV.lv[GOV.i]);
+  const key=w+'x'+h+'@'+d; if(key===lastKey) return; lastKey=key; canvas.style.width=w+'px'; canvas.style.height=h+'px';
+  canvas.width=Math.round(w*d); canvas.height=Math.round(h*d); }
+/* Startup benchmark, over frames 11 to 50 of running (it waits while paused): a slow device drops from 64³ to 32³; a
+   fast one (under 12 ms of work per frame, GPU work waited for) moves up to 128³, and drops back if that runs at under
+   25 frames per second. It never changes a grid chosen under View. At the end it decides whether the smooth display
+   pays for itself, and how often to update it. */
+const benchNew=o=>Object.assign({n:0,ms:0,work:0,done:false,fixed:false,up:false},o);
+let tPrev=performance.now(), fps=0, acc=0, cnt=0, bench=benchNew(), px1=new Uint8Array(4);
+function regrid(n,msg){ N=n; $('grid').value=N; alloc(); reset(); DG.ghosts=[]; smoothUI(); if(msg) flash(msg); }
+function benchEnd(){
+  const avg=bench.ms/40, work=bench.work/40;
+  bench.res={avg,work,N};
+  if(bench.up){ if(avg>40){ regrid(64,'128³ ran too slowly here, so the grid is back to 64³. Choose another grid under View if you like.'); bench=benchNew({fixed:true}); return; } }
+  else if(!bench.fixed){
+    if(avg>80&&N>32){ regrid(N/2,`Switched to ${N/2}³ so it runs smoothly on this device. Choose a larger grid under View if you like.`); bench=benchNew({fixed:true}); return; }
+    if(N===64&&work<12){ N=128; $('grid').value=N; alloc();
+      if(N===128){ reset(); DG.ghosts=[]; smoothUI(); flash('This device is fast, so the grid is now 128³ for finer detail. Choose another grid under View if you like.'); bench=benchNew({up:true}); return; }
+      reset(); DG.ghosts=[]; }                                  /* 128³ did not fit: alloc went back to 64³ and said so */
+  }
+  bench.done=true;
+  smooth.auto=false;
+  if(N===64){ const c=smoothCost(), b=0.25*Math.max(work,1); bench.res.smooth=c;
+    /* on every frame if that costs under a quarter of the frame, else on every other frame if that does */
+    if(c&&c.up+c.draw<b){ smooth.auto=true; smooth.every=1; } else if(c&&c.up/2+c.draw<b){ smooth.auto=true; smooth.every=2; } }
+  smoothUI();
+}
 function frame(now){
   if(lost) return;
   resize();
-  const ts=performance.now();
+  const ts=performance.now(), meas=!bench.done&&!paused&&bench.n>=10;
   if(!paused){ for(let k=0;k<prm.steps;k++) step(); }
   if(prm.spin&&!pts.size) yaw+=0.002;
-  render(); CAP.after();
+  dispTick(); upMaybe(); render(); CAP.after();
+  if(meas){ gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px1); bench.work+=performance.now()-ts; }
   if(++frames%8===0){ retune(); if(!stats.every(Number.isFinite)||stats[2]>50){ flash('Went unstable; reset. Try a lower Re or a finer grid.'); reset(); } readouts(); }
   if(frames%(N>=128?90:N>=64?24:12)===0&&(!paused||specStale)) spectrum(false);
-  if(!bench.done && !paused){ bench.n++; if(bench.n>10) bench.ms+=now-tPrev;
-    if(bench.n===50){ bench.done=true; const avg=bench.ms/40; if(avg>80&&N>32){ N=N/2; $('grid').value=N; alloc(); reset(); DG.ghosts=[]; flash(`Switched to ${N}³ so it runs smoothly on this device. Choose a larger grid under View if you like.`); } } }
+  if(!bench.done && !paused){ bench.n++; if(bench.n>10) bench.ms+=now-tPrev; if(bench.n===50) benchEnd(); }
+  govTick(now-tPrev);
   acc+=now-tPrev; tPrev=now; cnt++; if(acc>500){ fps=Math.round(1000*cnt/acc); acc=0; cnt=0; }
   hud(fps);
   requestAnimationFrame(frame);
@@ -1200,6 +1424,8 @@ const CAP=(()=>{
   function fit(ctx,txt,w){ if(ctx.measureText(txt).width<=w) return txt; let n=txt.length; while(n>1&&ctx.measureText(txt.slice(0,n)+'…').width>w) n--; return txt.slice(0,n)+'…'; }
   /* the caption strip: one row of title and status, plus the colorbar on the right, or on its own row when the picture is narrow */
   const narrow=(W,s)=>W<640*s;
+  /* the caption grows with the page's text size (uiTS: 1 at 100%, 2 at 200%) */
+  const tsc=()=>typeof uiTS==='number'&&uiTS>0?uiTS:1;
   const scl=()=>{ try{ return typeof scaleSpec==='function'?scaleSpec():null; }catch(e){ return null; } };
   const strip=(s,W)=>Math.round(((typeof cbarSpec!=='function'?56:narrow(W,s)?110:66)+(scl()?18:0))*s);
   /* scale bar in the caption strip, for a picture dw pixels wide */
@@ -1270,7 +1496,7 @@ const CAP=(()=>{
     cl.focus();
   }
   function snapNow(){
-    const s=Math.max(1,canvas.width/900), c=document.createElement('canvas');
+    const s=Math.max(1,canvas.width/900)*tsc(), c=document.createElement('canvas');
     c.width=canvas.width; c.height=canvas.height+strip(s,c.width);
     compose(c.getContext('2d'),c.width,c.height,s);
     c.toBlob(b=>{ if(!b) return; const url=URL.createObjectURL(b), name=fname('png');
@@ -1278,7 +1504,7 @@ const CAP=(()=>{
   }
   function start(){
     if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){ flash('This browser cannot record video; try Chrome, Edge, Firefox or Safari 14.1 or later.'); return; }
-    const W=Math.min(canvas.width,1280)&~1; rscale=Math.max(1,W/900);
+    const W=Math.min(canvas.width,1280)&~1; rscale=Math.max(1,W/900)*tsc();
     const ih=Math.round(canvas.height*W/canvas.width); const Ht=(ih+strip(rscale,W)+1)&~1;
     rc=document.createElement('canvas'); rc.width=W; rc.height=Ht; rctx=rc.getContext('2d'); compose(rctx,W,Ht,rscale);
     const types=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
@@ -1316,19 +1542,38 @@ const CAP=(()=>{
 
 
 
+
 /* ---------- shared page UI: keyboard, accessibility, deep links, no-WebGL fallback ---------- */
 /* lesson number from the address, as #lesson=3 (or #3, #LESSON=3, #lesson=3&x=1): the 1-based number,
    NaN when the address looks like a lesson link but names no whole number, or null when it is not a lesson link */
 function uiHashNum(){ const h=location.hash||'', m=/^#(?:lesson=)?(\d+)(?:[&;].*)?$/i.exec(h);
   return m?+m[1]:/^#(?:lesson=|\d|-\d)/i.test(h)?NaN:null; }
-/* 0-based lesson from the address, or -1 when absent or out of range */
-function uiHashLesson(n){ const k=uiHashNum(); return k>=1&&k<=n?k-1:-1; }
+/* the sandbox: the experiment whose title starts with "Sandbox" (the last one in LESSONS). It is listed first, as
+   experiment 0, Prev and Next treat it as the first, and a page opened with no lesson number opens on it; every other
+   experiment keeps its number 1..N, so #lesson=N links never change. The sandbox's old number (N+1, its place in
+   LESSONS) still opens it. A page without a sandbox numbers its experiments 1..N and opens on experiment 1. */
+function uiSbx(){ return typeof LESSONS==='object'?LESSONS.findIndex(L=>/^Sandbox/.test(L.t)):-1; }
+function uiHome(){ return Math.max(0,uiSbx()); }
+/* the number an experiment shows (0 for the sandbox), the order of the list, and a step through that order */
+function uiNo(i){ return i===uiSbx()?0:i+1; }
+function uiOrder(n){ const s=uiSbx(), o=[]; if(s>=0) o.push(s); for(let i=0;i<n;i++) if(i!==s) o.push(i); return o; }
+function uiStep(i,d){ const o=uiOrder(LESSONS.length), k=Math.max(0,o.indexOf(i)); return o[(k+d+o.length)%o.length]; }
+/* the experiment list, sandbox first, and the line above the card's title (function declarations, so the page
+   can call them before this script is reached) */
+function uiOptions(lessons){ return uiOrder(lessons.length).map(i=>`<option value="${i}">${uiNo(i)}. ${lessons[i].t}</option>`).join(''); }
+function uiLnum(i){ const s=uiSbx(), n=LESSONS.length-(s>=0?1:0); return i===s?`Experiment 0: free play (then ${n} guided experiments)`:`Experiment ${uiNo(i)} of ${n}`; }
+/* 0-based lesson from the address (#lesson=0 is the sandbox), or -1 when absent or out of range */
+function uiHashLesson(n){ const k=uiHashNum(); return k===0?uiSbx():k>=1&&k<=n?k-1:-1; }
 /* a lesson link that names no experiment on this page: say so instead of quietly showing experiment 1 */
 function uiHashBad(n){ return uiHashNum()!==null&&uiHashLesson(n)<0; }
 function uiHashWarn(n,what){ if(!uiHashBad(n)) return; let h=location.hash; try{ h=decodeURIComponent(h); }catch(e){}
   flash(`The link ${h.slice(0,40)} names no experiment on this page (it has ${n}); ${what}.`); }
-/* write the experiment number into the address, unless the address holds something else and this is experiment 1 */
-function uiHashSync(i){ const h='#lesson='+(i+1); if(uiHashNum()===i+1||(i===0&&uiHashNum()===null)) return; history.replaceState(null,'',h); }
+/* write the experiment number into the address, unless the address already names it (the sandbox's old number
+   included) or holds no lesson number and this is the experiment a bare address opens */
+function uiHashSync(i){ const k=uiHashNum(); if((k!==null&&uiHashLesson(LESSONS.length)===i)||(k===null&&i===uiHome())) return;
+  history.replaceState(null,'','#lesson='+uiNo(i)); }
+/* what a page opened with a bad lesson number shows instead */
+function uiHomeName(){ return uiSbx()>=0?'showing the sandbox':'showing experiment 1'; }
 /* extra settings in the address after the lesson number, e.g. ns2d.html#lesson=5&re=1600 (keys are lower case) */
 function uiHashParams(){ const h=(location.hash||'').replace(/^#/,''), o={}; if(!/=/.test(h)) return o;
   for(const kv of h.split(/[&;]/)){ const i=kv.indexOf('='); if(i>0) try{ o[decodeURIComponent(kv.slice(0,i)).toLowerCase()]=decodeURIComponent(kv.slice(i+1)); }catch(e){} }
@@ -1337,6 +1582,12 @@ function uiHashParams(){ const h=(location.hash||'').replace(/^#/,''), o={}; if(
    so wide that it would be a thin strip beside the rack; then stacked (.stack), with the field pinned on top.
    The choice uses the window's shape, not its width alone, so a zoomed-in projector keeps the side-by-side layout. ---- */
 let uiLayKey='', uiVH=0;
+/* text size steps (percent) and the current scale (1 = 100%); charts and saved pictures read uiTS */
+const UI_TEXT=[100,125,150,200]; var uiTS=1;   /* var, not let: the chart and capture code above may read it before this line runs */
+const uiTextStep=n=>UI_TEXT.reduce((a,b)=>Math.abs(b-n)<Math.abs(a-n)?b:a);
+/* the text size asked for in the address: &text=125 (nearest step), or the older &big=1 (150) and &big=0 (100); 0 when absent */
+function uiTextHash(hp){ if('text' in hp){ const n=parseFloat(hp.text); if(Number.isFinite(n)) return uiTextStep(n); }
+  if('big' in hp) return hp.big!=='0'?150:100; return 0; }
 function uiLayout(a){ const R=document.documentElement, W=innerWidth, H=innerHeight, ar=a>0?a:1, v=document.getElementById('view');
   const key=W+'x'+H+'|'+ar; if(key!==uiLayKey){ uiLayKey=key; let st=false;
     if(W<=900){ if(W<=H*4/3) st=true;
@@ -1357,11 +1608,11 @@ function uiLessonsOnly(lessons,start){
   const $=id=>document.getElementById(id), keep=new Set(['prev','next','preset']);
   document.querySelectorAll('.rack button, .rack input, .rack select').forEach(x=>{ if(!keep.has(x.id)) x.disabled=true; });
   for(const id of keep){ const o=$(id); if(o) o.replaceWith(o.cloneNode(true)); }
-  const sel=$('preset'); sel.innerHTML=lessons.map((L,i)=>`<option value="${i}">${i+1}. ${L.t}</option>`).join('');
+  const sel=$('preset'); sel.innerHTML=uiOptions(lessons);
   let cur=0;
   const show=i=>{ cur=(i+lessons.length)%lessons.length; const L=lessons[cur]; sel.value=cur;
-    $('lnum').textContent=`Experiment ${cur+1} of ${lessons.length}`; $('ltitle').textContent=L.t; uiCard(L); uiSecs(true); uiHashSync(cur); };
-  sel.addEventListener('change',()=>show(+sel.value)); $('prev').addEventListener('click',()=>show(cur-1)); $('next').addEventListener('click',()=>show(cur+1));
+    $('lnum').textContent=uiLnum(cur); $('ltitle').textContent=L.t; uiCard(L); uiSecs(true); uiHashSync(cur); };
+  sel.addEventListener('change',()=>show(+sel.value)); $('prev').addEventListener('click',()=>show(uiStep(cur,-1))); $('next').addEventListener('click',()=>show(uiStep(cur,1)));
   addEventListener('hashchange',()=>{ const i=uiHashLesson(lessons.length); if(i>=0&&i!==cur) show(i); else if(i<0) uiHashWarn(lessons.length,'it stays on this one'); });
   show(start);
 }
@@ -1377,8 +1628,8 @@ function uiNoGL(why,lessons){
   e.append(b,p1,p2,p3); e.style.display='block';
   for(const s of ['.hud','.tip']){ const x=document.querySelector(s); if(x) x.hidden=true; }
   uiLayout(1); addEventListener('resize',()=>uiLayout(1));
-  uiLessonsOnly(lessons,Math.max(0,uiHashLesson(lessons.length)));
-  uiHashWarn(lessons.length,'showing experiment 1');
+  const h0=uiHashLesson(lessons.length); uiLessonsOnly(lessons,h0>=0?h0:uiHome());
+  uiHashWarn(lessons.length,uiHomeName());
   /* the throw below stops the rest of the page script; it is expected, so keep it out of the console */
   addEventListener('error',ev=>{ if(/Simulation stopped/.test(ev.message||'')) ev.preventDefault(); });
   throw new Error('Simulation stopped: '+why);
@@ -1478,14 +1729,26 @@ const UI=(()=>{
   canvas.addEventListener('pointermove',e=>{ if(e.pointerType!=='mouse'){ uiPtr=null; return; } const r=canvas.getBoundingClientRect();
     uiPtr={fx:Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),fy:Math.min(1,Math.max(0,1-(e.clientY-r.top)/r.height))}; });
   canvas.addEventListener('pointerleave',()=>{ uiPtr=null; const pe=$('uiprobe'); if(pe) pe.textContent=''; });
-  /* projector: larger type everywhere (P, the Projector button, or &big=1 in the address); remembered on this computer */
+  /* text size: four steps for a projector or the back row (P steps up, Shift+P steps down, the Text button, or
+     &text=150 in the address; the older &big=1 means 150 and &big=0 means 100); remembered on this computer */
   const cap0=document.querySelector('.btns.cap');
-  const pj=document.createElement('button'); pj.type='button'; pj.id='b_big'; pj.textContent='Projector'; pj.title='Larger type for a projector or the back row (P)'; pj.setAttribute('aria-keyshortcuts','P');
-  const setBig=v=>{ R.classList.toggle('big',v); pj.setAttribute('aria-pressed',String(v)); uiLayKey=''; try{ localStorage.setItem('rsw-big',v?'1':'0'); }catch(e){} };
-  let big0=false; try{ big0=localStorage.getItem('rsw-big')==='1'; }catch(e){}
-  const hp=uiHashParams(); if('big' in hp) big0=hp.big!=='0';
-  setBig(big0); pj.addEventListener('click',()=>setBig(!R.classList.contains('big')));
-  if(cap0) cap0.append(pj);
+  const tb=document.createElement('button'); tb.type='button'; tb.id='b_text'; tb.setAttribute('aria-keyshortcuts','P Shift+P');
+  tb.title='Text size for a projector or the back row: click (or P) for larger, Shift+click (or Shift+P) for smaller';
+  const setText=(v,keep)=>{ v=uiTextStep(v); const i=UI_TEXT.indexOf(v), nx=UI_TEXT[(i+1)%UI_TEXT.length];
+    uiTS=v/100; R.style.setProperty('--ui-scale',String(uiTS)); R.classList.toggle('tx-up',v>100); R.classList.toggle('tx-big',v>=150);
+    R.dataset.text=String(v); tb.innerHTML=`<b aria-hidden="true">A</b> Text ${v}%`;
+    tb.setAttribute('aria-label',`Text size ${v}%. Press for ${nx}%.`);
+    uiLayKey=''; uiVH=0; uiSbK=''; if(typeof DG==='object'&&DG.redraw) for(const f of Object.values(DG.redraw)){ try{ f(); }catch(e){} }
+    if(!keep) try{ localStorage.setItem('rsw-text',String(v)); }catch(e){} };
+  const stepText=d=>{ const i=UI_TEXT.indexOf(Math.round(uiTS*100)), n=UI_TEXT.length; setText(UI_TEXT[((i<0?0:i)+d+n)%n]); };
+  let t0=100;
+  try{ const st=localStorage.getItem('rsw-text'), ob=localStorage.getItem('rsw-big');
+    if(st!==null&&Number.isFinite(+st)) t0=uiTextStep(+st);
+    else if(ob==='1'){ t0=150; localStorage.setItem('rsw-text','150'); }
+    if(ob!==null) localStorage.removeItem('rsw-big'); }catch(e){}
+  const hp=uiHashParams(), th=uiTextHash(hp); if(th) t0=th;
+  setText(t0); tb.addEventListener('click',e=>stepText(e.shiftKey?-1:1));
+  if(cap0) cap0.append(tb);
   /* Lesson defaults: every knob back to this experiment's own settings, without a reload */
   const n0=$('lnum');
   if(n0){ const top=document.createElement('div'); top.className='ctop'; n0.replaceWith(top); top.append(n0); const d=document.createElement('button'); d.type='button'; d.id='b_defaults'; d.textContent='Lesson defaults'; d.title='Put every setting back to this experiment\'s own and start it over';
@@ -1512,20 +1775,20 @@ const UI=(()=>{
   if(pb){ pb.title='Pause or run (Space)'; pb.setAttribute('aria-keyshortcuts','Space'); }
   if(rb){ rb.title='Start this experiment over (R)'; rb.setAttribute('aria-keyshortcuts','R'); }
   const cap=document.querySelector('.btns.cap');
-  if(cap){ const k=document.createElement('p'); k.className='keys'; k.innerHTML='Keyboard: <kbd>Space</kbd> pauses or runs, <kbd>R</kbd> resets, <kbd>P</kbd> switches projector type.'; cap.after(k); }
+  if(cap){ const k=document.createElement('p'); k.className='keys'; k.innerHTML='Keyboard: <kbd>Space</kbd> pauses or runs, <kbd>R</kbd> resets, <kbd>P</kbd> and <kbd>Shift</kbd>+<kbd>P</kbd> change the text size.'; cap.after(k); }
   addEventListener('keydown',e=>{ if(e.key==='Tab') ptr=null; if(lost||e.repeat||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open],[aria-modal=true]')) return;
     const a=document.activeElement, tg=a&&a.tagName;
     const free=!a||a===document.body||a===canvas||(tg==='INPUT'&&a.type==='range')||(tg==='BUTTON'&&a===ptr&&!a.closest('dialog'));
     if(!free) return;
     if(e.code==='Space'){ e.preventDefault(); setPause(!paused); } else if(e.key==='r'||e.key==='R') reset();
-    else if(e.key==='p'||e.key==='P') pj.click(); });
+    else if(e.key==='p'||e.key==='P') stepText(e.shiftKey?-1:1); });
   /* deep links: the address carries the experiment number, so slides and course pages can link to one */
   new MutationObserver(()=>{ if(!lost) uiHashSync(lesson); }).observe($('ltitle'),{childList:true,characterData:true,subtree:true});
-  addEventListener('hashchange',()=>{ if(lost) return; const i=uiHashLesson(LESSONS.length); if(i>=0&&i!==lesson) loadLesson(i); else if(i<0) uiHashWarn(LESSONS.length,'it stays on this one');
+  addEventListener('hashchange',()=>{ const th=uiTextHash(uiHashParams()); if(th&&th!==Math.round(uiTS*100)) setText(th); if(lost) return; const i=uiHashLesson(LESSONS.length); if(i>=0&&i!==lesson) loadLesson(i); else if(i<0) uiHashWarn(LESSONS.length,'it stays on this one');
     if(i>=0) uiApplyParams(); });
   /* settings carried in the address (#lesson=5&re=1600): the page lists the ones it accepts in hashParams */
   function uiApplyParams(){ const hp=uiHashParams(), H=typeof hashParams==='object'?hashParams:{}, bad=[];
-    for(const [k,v] of Object.entries(hp)){ if(k==='big'||k==='embed') continue; if(!H[k]){ bad.push(k); continue; }
+    for(const [k,v] of Object.entries(hp)){ if(k==='big'||k==='text'||k==='embed') continue; if(!H[k]){ bad.push(k); continue; }
       try{ if(H[k](v)===false) bad.push(k+'='+v); }catch(e){ bad.push(k+'='+v); } }
     if(bad.length) flash(`This page does not understand ${bad.join(', ')} in its address; it was ignored.`); }
   /* the GPU dropped the context: the page shows its message; stop any recording and keep only the lessons working */
@@ -1552,7 +1815,7 @@ const UI=(()=>{
     if(el.textContent!==s) el.textContent=s; },1000);
   /* after the first experiment loads, apply any settings carried in the address */
   setTimeout(()=>{ if(!lost&&uiHashLesson(LESSONS.length)>=0) uiApplyParams(); },0);
-  return { first(){ uiHashWarn(LESSONS.length,'showing experiment 1'); return Math.max(0,uiHashLesson(LESSONS.length)); } };
+  return { first(){ uiHashWarn(LESSONS.length,uiHomeName()); const i=uiHashLesson(LESSONS.length); return i>=0?i:uiHome(); } };
 })();
 /* ---------- end shared page UI ---------- */
 alloc(); loadLesson(UI.first());

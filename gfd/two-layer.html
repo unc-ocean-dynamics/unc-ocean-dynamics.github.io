@@ -188,32 +188,45 @@ output.typein input{width:9em;font:inherit;color:var(--ink);background:var(--bg)
 /* chart tools: copy the numbers; hover shows a crosshair */
 .chart canvas{cursor:crosshair}
 button.dgcopy{flex:0 0 auto;display:block;margin:4px 0 0 auto;min-height:28px;padding:2px 10px;font-size:12.5px}
-html.big button.dgcopy{font-size:15px}
 /* ---- embedded in another page (an iframe, or ?embed): no cross-page strip, and a way out to the full page ---- */
 .embed .family,.embed .rack>.sub{display:none}
-/* ---- projector: larger type for the card, the clock, the colorbar and the charts (P, or the Projector button) ---- */
-html.big .app{grid-template-columns:minmax(0,1fr) 440px}
-@media (max-width:1100px){html.big .app{grid-template-columns:minmax(0,1fr) 380px}}
-html.big .card p,html.big .card .pred p,html.big .card .pred details p{font-size:19px;line-height:1.42}
-html.big .card h3{font-size:24px}
-html.big .card .k,html.big .card .sec>summary,html.big .card .pred summary{font-size:15px}
-html.big .card .n,html.big .card .wait,html.big .card .next{font-size:16px}
-html.big .hud{font-size:20px}
-html.big .tip,html.big .probe,html.big .sbar{font-size:16px}
-html.big .vfoot{min-height:88px}
-html.big .cbar{flex-basis:370px;width:370px;font-size:15px}
-html.big .cbar .cb-name{font-size:17px}
-html.big .cbar .cb-w{font-size:14px}
-html.big .cbar canvas{height:13px}
-html.big .chart{height:250px}
-html.big .legend{font-size:15px}
-html.big .clabel,html.big .rack h2{font-size:16px}
-html.big .ro{font-size:15px}
-html.big .ro td:last-child{font-size:14px}
-html.big .rack>.btns button{font-size:17px}
-html.big .card .pred .go{font-size:18px;min-height:42px}
-html.big .vtools button.go{font-size:18px;min-height:38px}
-html.big .card .ref,html.big .keys,html.big .family .step{display:none}
+/* ---- text size: four steps (100, 125, 150, 200%) for a projector or the back row (P, Shift+P, or the Text button).
+   The page script sets --ui-scale on the root (1, 1.25, 1.5 or 2) and the classes tx-up (above 100%) and tx-big
+   (150% and up). Each size below is its 100% size plus a slope times (scale - 1), so 150% gives the sizes of the old
+   on/off large-type mode. The panel stops widening at 150%, and the type around the field (clock, footer, colorbar) grows
+   with tighter line spacing, so the field is never smaller than it was in that mode. ---- */
+:root{--ui-scale:1}
+html.tx-up{--ui-k:calc(var(--ui-scale) - 1)}
+html.tx-up .app{grid-template-columns:minmax(0,1fr) min(440px,calc(360px + 160px*var(--ui-k)))}
+@media (max-width:1100px){html.tx-up .app{grid-template-columns:minmax(0,1fr) min(380px,calc(360px + 40px*var(--ui-k)))}}
+html.tx-up .card p,html.tx-up .card .pred p,html.tx-up .card .pred details p{font-size:calc(14px + 10px*var(--ui-k));line-height:1.42}
+html.tx-up .card h3{font-size:calc(17px + 14px*var(--ui-k))}
+html.tx-up .card .k,html.tx-up .card .sec>summary,html.tx-up .card .pred summary{font-size:calc(12px + 6px*var(--ui-k))}
+html.tx-up .card .n,html.tx-up .card .wait,html.tx-up .card .next{font-size:calc(12px + 8px*var(--ui-k))}
+html.tx-up .card .ctop button{font-size:calc(12.5px + 5px*var(--ui-k))}
+html.tx-up .hud{font-size:min(23px,calc(13px + 14px*var(--ui-k)));line-height:1.2}
+html.tx-up .tip{font-size:min(16px,calc(13px + 6px*var(--ui-k)))}
+html.tx-up .probe,html.tx-up .sbar{font-size:min(18px,calc(12.5px + 7px*var(--ui-k)))}
+html.tx-up .vfoot{min-height:min(88px,calc(60px + 56px*var(--ui-k)))}
+html.tx-up .cbar{flex:0 0 calc(250px + 240px*var(--ui-k));width:calc(250px + 240px*var(--ui-k));max-width:56%;font-size:calc(11px + 8px*var(--ui-k));line-height:1.15}
+html.tx-up .cbar .cb-name{font-size:calc(12px + 10px*var(--ui-k));line-height:1.15}
+html.tx-up .cbar .cb-w{font-size:min(16px,calc(10.5px + 7px*var(--ui-k)));line-height:1.1}
+html.tx-up .cbar .cb-w span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.tx-up .cbar canvas{height:min(13px,calc(9px + 8px*var(--ui-k)))}
+html.tx-up .chart{height:calc(160px + 180px*var(--ui-k))}
+html.tx-up .legend{font-size:calc(12px + 6px*var(--ui-k))}
+html.tx-up .clabel,html.tx-up .rack h2{font-size:calc(13px + 6px*var(--ui-k))}
+html.tx-up .ro{font-size:calc(13px + 4px*var(--ui-k))}
+html.tx-up .ro td:last-child{font-size:calc(12px + 4px*var(--ui-k))}
+html.tx-up .rack>.btns button{font-size:calc(13px + 8px*var(--ui-k))}
+html.tx-up .rack>.btns:not(.cap) button{font-size:calc(14px + 6px*var(--ui-k))}
+html.tx-up button.dgcopy{font-size:calc(12.5px + 5px*var(--ui-k))}
+html.tx-up .card .pred .go{font-size:calc(14px + 8px*var(--ui-k));min-height:calc(34px + 16px*var(--ui-k))}
+html.tx-up .vtools button.go{font-size:calc(14px + 8px*var(--ui-k));min-height:min(40px,calc(30px + 16px*var(--ui-k)))}
+html.tx-big .card .ref,html.tx-big .keys,html.tx-big .family .step{display:none}
+/* the Text size button keeps one width as its label changes */
+#b_text{font-variant-numeric:tabular-nums}
+#b_text b{font-weight:700;margin-right:2px}
 /* ---- stacked (phones held upright, narrow windows, wide fields in short frames): the field stays on screen
    while the controls scroll under it; the page script sets .stack and --viewH ---- */
 .stack .app{display:block;height:auto}
@@ -232,6 +245,18 @@ html.big .card .ref,html.big .keys,html.big .family .step{display:none}
 .stack .sbar{font-size:11px}
 .stack .nogl .view{height:auto;min-height:0;position:static}
 .stack .nogl #err{position:static;transform:none;margin:12px}
+/* stacked at a larger text size: the panel text grows in full, but the type over and under the field grows less,
+   so the field and the run controls stay on screen */
+html.tx-up.stack .hud{font-size:min(17px,calc(11px + 6px*var(--ui-k)));line-height:1.25}
+html.tx-up.stack .tip,html.tx-up.stack .sbar,html.tx-up.stack .probe{font-size:min(14px,calc(12px + 2px*var(--ui-k)))}
+html.tx-up.stack .vfoot{min-height:0}
+html.tx-up.stack .cbar{flex:0 1 auto;width:calc(250px + 60px*var(--ui-k));max-width:70%;font-size:min(14px,calc(10px + 4px*var(--ui-k)))}
+html.tx-up.stack .cbar .cb-name{font-size:min(15px,calc(12px + 3px*var(--ui-k)))}
+html.tx-up.stack .cbar .cb-w{font-size:min(12px,calc(10px + 2px*var(--ui-k)))}
+html.tx-up.stack .cbar canvas{height:min(10px,calc(7px + 3px*var(--ui-k)))}
+/* a narrow view (a small embed) at a larger text size: the clock and the Run prompt grow less, so the field keeps its room */
+html.tx-up.tight .hud{font-size:min(16px,calc(12px + 4px*var(--ui-k)));line-height:1.2}
+html.tx-up.tight .vtools button.go{font-size:min(16px,calc(14px + 4px*var(--ui-k)));min-height:30px}
 /* ---------- end shared UI styles ---------- */
 </style>
 </head>
@@ -289,9 +314,18 @@ html.big .card .ref,html.big .keys,html.big .family .step{display:none}
     <div class="row" data-k="drag"><label for="s_drag">Bottom drag on the lower layer</label><output id="v_drag"></output><input type="range" id="s_drag" min="0" max="1000" step="1"></div>
     <div class="row" data-k="nu"><label for="s_nu">Extra viscosity ν (Laplacian)</label><output id="v_nu"></output><input type="range" id="s_nu" min="0" max="0.3" step="0.005"></div>
 
+    <h2 data-g="moc msrc upw">Deep water formation</h2>
+    <div class="row" data-k="moc"><label for="s_moc">Sinking rate S₀ (upper water turned into deep water)</label><output id="v_moc"></output><input type="range" id="s_moc" min="0" max="0.5" step="0.005"></div>
+    <label class="stack" data-k="msrc"><span>Sinking patch</span>
+      <select id="msrc"><option value="0">Northwest corner (as in the North Atlantic)</option><option value="1">North, mid-basin</option><option value="2">Northeast corner</option></select></label>
+    <label class="stack" data-k="upw"><span>Upwelling (deep water returns to the upper layer)</span>
+      <select id="upw"><option value="0">Uniform over the basin</option><option value="1">Southern third only</option></select></label>
+    <table class="ro" id="mocro" data-k="moc"></table>
+    <p class="note" data-k="moc" id="mocnote"></p>
+
     <h2 data-g="domain">Domain</h2>
     <div class="dim two" data-k="domain">
-      <label>Boundaries<select id="bound"><option value="0">Closed basin</option><option value="1">Channel (periodic x)</option><option value="2">Doubly periodic (no β)</option><option value="3">Open on all sides (sponge)</option><option value="4">Periodic x, open north/south</option></select></label>
+      <label>Boundaries<select id="bound"><option value="0">Closed basin</option><option value="1">Channel (periodic x)</option><option value="2">Doubly periodic (no β)</option><option value="3">Open on all sides (sponge)</option><option value="4">Periodic x, open north/south (sponge)</option><option value="5">Open on all sides (radiating)</option><option value="6">Periodic x, radiating north/south</option></select></label>
       <label>Grid<select id="grid"><option>256x256</option><option>512x512</option><option>1024x1024</option><option>1024x256</option><option>1024x512</option></select></label>
     </div>
 
@@ -304,9 +338,11 @@ html.big .card .ref,html.big .keys,html.big .family .step{display:none}
       <option value="4">Lower-layer vorticity</option>
       <option value="5">Upper-layer speed</option>
       <option value="6">Lower-layer speed</option>
+      <option value="7">Flow: particles on black</option>
     </select>
     <div class="row"><label for="s_range">Color range</label><output id="v_range"></output><input type="range" id="s_range" min="0.1" max="4" step="0.05"></div>
     <label class="chk"><input type="checkbox" id="contours"> Interface contours</label>
+    <label class="chk"><input type="checkbox" id="particles"> Particles (tracers colored by speed)</label>
     <div class="row"><label for="s_steps">Speed of time</label><output id="v_steps"></output><input type="range" id="s_steps" min="1" max="80" step="1"></div>
 
     <h2 data-g="cur amp brush stir">Cursor</h2>
@@ -335,7 +371,8 @@ html.big .card .ref,html.big .keys,html.big .family .step{display:none}
     <p class="legend" id="dg_ts_leg"></p>
 
     <h2>Model</h2>
-    <div class="eq">∂hₖ/∂t + ∇·(hₖ<b>u</b>ₖ) = 0<br>∂<b>u</b>ₖ/∂t + qₖhₖ <b>k</b>×<b>u</b>ₖ = −∇(Mₖ + ½|<b>u</b>ₖ|²) + forcing<br>M₁ = g η_s,&nbsp; M₂ = g η_s + g′ η_i<br>qₖ = (f + ζₖ)/hₖ,&nbsp; f = f₀ + β(y − L/2)<br>η_s: sea surface, η_i: interface, k = 1 upper, 2 lower</div>
+    <div class="eq">∂h₁/∂t + ∇·(h₁<b>u</b>₁) = W − S,&nbsp; ∂h₂/∂t + ∇·(h₂<b>u</b>₂) = S − W<br>∂<b>u</b>ₖ/∂t + qₖhₖ <b>k</b>×<b>u</b>ₖ = −∇(Mₖ + ½|<b>u</b>ₖ|²) + forcing<br>M₁ = g η_s,&nbsp; M₂ = g η_s + g′ η_i<br>qₖ = (f + ζₖ)/hₖ,&nbsp; f = f₀ + β(y − L/2)<br>η_s: sea surface, η_i: interface, k = 1 upper, 2 lower<br>S: sinking (a Gaussian patch), W: upwelling, ∫S dA = ∫W dA = S₀</div>
+    <p class="note">Deep water formation (experiment 5) moves water across the interface: S turns upper-layer water into lower-layer water in the sinking patch, and W returns the same volume to the upper layer elsewhere, so each layer keeps its volume. Water that changes layers keeps its momentum, so the forcing adds S(<b>u</b>₁ − <b>u</b>₂)/h₂ to the lower layer and W(<b>u</b>₂ − <b>u</b>₁)/h₁ to the upper layer and leaves the total momentum unchanged. The sinking fades out if the upper layer thins below 30% of its rest thickness (the upwelling likewise for the lower layer), and it switches on gradually, over 800 Δx/c of model time (49 days at the scales of experiment 5), to keep the start quiet.</p>
     <p class="note">Arakawa C-grid, vector-invariant form, SSP-RK3 time stepping. The potential vorticity flux and the layer-thickness fluxes use fifth-order WENO-Z upwind reconstruction, in the spirit of Oceananigans.jl, so the scheme dissipates only where the flow is under-resolved and needs no tuned viscosity. Flat bottom, free-slip walls. Speeds are capped at 0.8c and layers cannot thin below 5% of their rest thickness.</p>
   </aside>
 </main>
@@ -358,8 +395,8 @@ const glErr=!gl?'This browser does not provide WebGL2, the graphics interface th
 const linF = !!gl&&!!gl.getExtension('OES_texture_float_linear');
 
 /* ---------- parameters and lessons ---------- */
-const prm = {f0:0.05,beta:0,h1:0.5,ratio:4,tau:0,wind:0,relax:0,drag:0,nu:0,bc:0,steps:20,disp:1,range:1,contours:false,cur:0,amp:0.1,brush:20,stir:1,cdim:1.5,dxkm:1.5,hdim:2000};
-const base = {beta:0,h1:0.5,ratio:4,tau:0,wind:0,relax:0,drag:0,nu:0,range:1,contours:false,cur:0};
+const prm = {f0:0.05,beta:0,h1:0.5,ratio:4,tau:0,wind:0,relax:0,drag:0,nu:0,moc:0,msrc:0,upw:0,bc:0,steps:20,disp:1,range:1,contours:false,cur:0,amp:0.1,brush:20,stir:1,cdim:1.5,dxkm:1.5,hdim:2000};
+const base = {beta:0,h1:0.5,ratio:4,tau:0,wind:0,relax:0,drag:0,nu:0,moc:0,msrc:0,upw:0,range:1,contours:false,cur:0};
 const LESSONS = [
  {t:'Two kinds of waves: barotropic and baroclinic', knobs:['f0','ratio','cur','amp','brush'], sc:[1.5,1.5,2000], grid:[512,512],
   pred:['The table gives an internal deformation radius of 31 km and an external one of 116 km, and each mound is about 90 km across. Which mound will leave a spinning dome behind?',
@@ -384,11 +421,19 @@ const LESSONS = [
   tryit:'Compare the upper and lower layer vorticity: the deep layer spins up within a month or two through fast barotropic Rossby waves; later the separated jet meanders and pinches off eddies, and deep eddies form under the meanders. Lower the bottom drag for stronger deep flow. A stronger wind or less viscosity makes a faster, more turbulent jet, but it can push the boundary current to the speed limit (at four times this wind, within the first model year).',
   ref:'Holland (1978); Berloff and McWilliams (1999).',
   p:{...base,f0:0.05,beta:5e-5,tau:0.5e-4,nu:0.3,wind:2,drag:2e-3,bc:0,steps:40,disp:3,range:1.5}},
- {t:'Sandbox', knobs:['f0','beta','h1','ratio','drag','nu','domain','cur','amp','brush','stir'], sc:[1.5,1.5,2000], grid:[512,512],
-  look:'A resting two-layer ocean on an f-plane. Everything is yours.',
-  tryit:'Push with the cursor set to baroclinic and watch the two layers adjust in opposite directions.',
+ {t:'Deep water formation: the abyssal circulation', knobs:['moc','msrc','upw','beta','drag','nu'], sc:[1.5,8,4000], grid:[256,256],
+  pred:['Upper-layer water sinks into the deep layer in the northwest corner and rises back slowly everywhere else. In the deep interior, away from the walls, does the water flow toward the sinking region or away from it? And how big is the deep western boundary current at mid-basin compared with the sinking rate S₀: smaller, about the same, or larger?',
+        'Toward it, and larger: about twice S₀. Water leaving the top of the deep layer stretches the deep columns, and on a β-plane a stretched column keeps its potential vorticity only by moving poleward, to larger f (β v₂ = f W / H₂). So the interior carries 1.5 S₀ north across mid-basin, and the boundary current must take that back south as well as the 0.5 S₀ that sank north of mid-basin and did not rise there again: 2 S₀ in all. Stommel and Arons found the same surprise on the sphere.'],
+  look:'Water sinks from the upper layer into the deep layer in a patch in the northwest corner, at 10 Sv (about the rate of North Atlantic Deep Water formation), and rises back by slow upwelling spread evenly over the basin, as in Stommel and Arons\' model of the abyssal circulation. The colors show the speed of the deep layer and the lines are interface contours, along which the deep flow roughly runs; tick Particles (under Display) to watch tracers ride the deep layer. A deep western boundary current carries the new deep water south along the west wall, the interior deep flow creeps north toward the sinking region, and the upper layer sends the water back north in its own western boundary current: a two-layer cartoon of the <abbr title="meridional overturning circulation: water sinks at high latitude, spreads at depth, rises and returns near the surface">overturning circulation</abbr>. A dome of deep water sits over the sinking patch. The table under Deep water formation compares the transports across mid-basin with the theory.',
+  wait:[5500,'about a year of model time: a long baroclinic Rossby wave (8.4 cm/s, see the table) takes about 280 days to cross the 2,048 km basin, and the transports across mid-basin come within about 6% of the theory after a little more than one crossing, then wobble around it as eddies shed near the sinking patch.'],
+  tryit:'Set β to 0 and reset: with f the same everywhere there is no Sverdrup interior, so the deep water circles the basin along the walls, with the wall on its right, and the interface sinks in the middle where the upwelling drains it. Move the sinking patch to the northeast corner and reset: the new deep water crosses the basin westward in a broad plume and still turns south along the west wall. Is the table closer to or further from the theory than before, and why might that be? Set the upwelling to the southern third only: across mid-basin the deep interior goes still and the boundary current carries just S₀. Switch the display to upper-layer speed to see the return flow.',
+  ref:'Stommel (1958); Stommel and Arons (1960); Vallis, Atmospheric and Oceanic Fluid Dynamics, ch. 21 (the abyssal circulation).',
   next:'the <a href="qg.html#lesson=1">QG page</a> filters out gravity waves and keeps only the balanced flow, so it can run layered oceans like this one for years of model time.',
-  p:{...base,f0:0.05,bc:0,steps:20,disp:0}},
+  p:{...base,f0:0.05,beta:1.302e-4,drag:1e-3,nu:0.1,moc:0.2083,msrc:0,upw:0,bc:0,steps:60,disp:6,cur:3,range:0.15,contours:true}},   /* deep speed with interface contours: the Flow display would hide the slow interior */
+ {t:'Sandbox: free play', knobs:['f0','beta','h1','ratio','drag','nu','domain','cur','amp','brush','stir'], sc:[1.5,1.5,2000], grid:[512,512],
+  look:'A resting two-layer ocean on an f-plane. Everything is yours: drag to push the water, click to drop a mound, and watch the particles ride the upper layer (or the lower one, when the cursor acts on it). The edges radiate, so gravity waves leave the box instead of sloshing around it (set Boundaries to Closed basin to keep them). <a href="#lesson=1">Start the guided experiments</a> when you are ready: experiment 1 is the two kinds of waves.',
+  tryit:'Push with the cursor set to baroclinic and watch the two layers adjust in opposite directions. Set the cursor to the lower layer and the particles follow the deep flow. It opens in the Flow display, streaks of light on near black over a faint speed map; pick another display to see a field, with Particles as an optional overlay.',
+  p:{...base,f0:0.05,bc:5,steps:20,disp:7,range:0.65}},   /* radiating edges so waves leave instead of filling the basin; range 0.65 puts the Flow brightness (and speed colorbar) at 0.2 m/s */
 ];
 if(glErr) uiNoGL(glErr,LESSONS);
 let lesson = 0, NX = 512, NY = 512;
@@ -411,11 +456,12 @@ const COMMON = `
 precision highp float; precision highp int; precision highp sampler2D;
 in vec2 vUv;
 uniform ivec2 uN; uniform int uPeriodic; uniform int uPeriodicY; uniform ivec4 uOpen; uniform float uSpW;
+uniform ivec4 uRad;   /* radiating edges: west, east, south, north */
 uniform float uF0, uBeta, uG, uGp, uH1, uH2;
 ivec2 wrapP(ivec2 p, out bool gx, out bool gy){
   gx=false; gy=false;
-  if(uPeriodic==1){ p.x=(p.x+uN.x)%uN.x; } else { if(p.x<0){p.x=0;gx=true;} else if(p.x>=uN.x){p.x=uN.x-1;gx=true;} }
-  if(uPeriodicY==1){ p.y=(p.y+uN.y)%uN.y; } else { if(p.y<0){p.y=0;gy=true;} else if(p.y>=uN.y){p.y=uN.y-1;gy=true;} }
+  if(uPeriodic==1){ p.x=(p.x+uN.x)%uN.x; } else { if(p.x<0){p.x=0;gx=uRad.x==0;} else if(p.x>=uN.x){p.x=uN.x-1;gx=uRad.y==0;} }
+  if(uPeriodicY==1){ p.y=(p.y+uN.y)%uN.y; } else { if(p.y<0){p.y=0;gy=uRad.z==0;} else if(p.y>=uN.y){p.y=uN.y-1;gy=uRad.w==0;} }
   return p;
 }
 vec4 ST(sampler2D s, ivec2 p){ bool gx,gy; p=wrapP(p,gx,gy); vec4 v=texelFetch(s,p,0); if(gx) v.g=0.0; if(gy) v.b=0.0; return v; }
@@ -434,7 +480,7 @@ float sponge(vec2 x){
   if(uOpen.w==1) s=max(s,1.0-(float(uN.y)-x.y)/uSpW);
   s=clamp(s,0.0,1.0); return s*s;
 }
-void walls(ivec2 p, inout vec3 s){ if(uPeriodic==0 && p.x==uN.x-1) s.g=0.0; if(uPeriodicY==0 && p.y==uN.y-1) s.b=0.0; }
+void walls(ivec2 p, inout vec3 s){ if(uPeriodic==0 && uRad.y==0 && p.x==uN.x-1) s.g=0.0; if(uPeriodicY==0 && uRad.w==0 && p.y==uN.y-1) s.b=0.0; }
 float sq(float x){ return x*x; }
 float weno(float v1,float v2,float v3,float v4,float v5){
   float q0=(2.0*v1-7.0*v2+11.0*v3)/6.0, q1=(-v2+5.0*v3+2.0*v4)/6.0, q2=(2.0*v3+5.0*v4-v5)/6.0;
@@ -478,8 +524,14 @@ void main(){
 }`;
 
 const TEND = MRT + `
-uniform sampler2D uA, uB, uA0, uB0, uQA, uQB;
+uniform sampler2D uA, uB, uA0, uB0, uQA, uQB; uniform mat2 uCu, uCh;
 uniform float uDt, uAl, uUmax, uNu, uDrag, uTau, uGam, uSlope; uniform int uWind;
+uniform float uMocS, uMocW; uniform vec3 uMocP; uniform int uUpw;
+/* deep water formation: sinking S (a Gaussian patch, center uMocP.xy and radius uMocP.z in cells) and upwelling W
+   (uniform, or the southern third only), each scaled so its sum over the cells is the sinking rate S0 */
+float mocS(ivec2 p){ p=clamp(p,ivec2(0),uN-1); vec2 r=vec2(p)+0.5-uMocP.xy; return uMocS*exp(-dot(r,r)/(uMocP.z*uMocP.z)); }
+float mocW(ivec2 p){ p=clamp(p,ivec2(0),uN-1); return uUpw==0?uMocW:uMocW*0.5*(1.0-tanh((float(p.y)+0.5-float(uN.y)/3.0)/(0.03*float(uN.y)))); }
+float mocGate(float h, float H){ return clamp((h/H-0.15)/0.15,0.0,1.0); }
 vec3 tendLayer(sampler2D s, sampler2D q, ivec2 p){
   vec4 C=ST(s,p);
   vec4 D=DQ(q,p), Dw=DQ(q,p+ivec2(-1,0)), Ds=DQ(q,p+ivec2(0,-1)), De=DQ(q,p+ivec2(1,0)), Dn=DQ(q,p+ivec2(0,1));
@@ -519,9 +571,41 @@ void main(){
     t1.y += tau/h1u;
   }
   t2.yz -= uDrag*b.gb;
+  if(uMocS>0.0){
+    /* S moves upper-layer water into the lower layer, W moves it back; the sinking fades out where the upper layer is
+       thinner than 30% of its rest thickness (the upwelling where the lower one is). Water that changes layers keeps
+       its momentum: S(u1-u2)/h2 in the lower layer, W(u2-u1)/h1 in the upper, on the u and v faces */
+    ivec2 pe=p+ivec2(1,0), pn=p+ivec2(0,1);
+    float h1c=uH1+a.r, h2c=uH2+b.r, h1e=uH1+ST(uA,pe).r, h2e=uH2+ST(uB,pe).r, h1n=uH1+ST(uA,pn).r, h2n=uH2+ST(uB,pn).r;
+    float sC=mocS(p)*mocGate(h1c,uH1), wC=mocW(p)*mocGate(h2c,uH2);
+    float sE=mocS(pe)*mocGate(h1e,uH1), wE=mocW(pe)*mocGate(h2e,uH2), sN=mocS(pn)*mocGate(h1n,uH1), wN=mocW(pn)*mocGate(h2n,uH2);
+    t1.x+=wC-sC; t2.x+=sC-wC;
+    vec2 sF=0.5*vec2(sC+sE,sC+sN), wF=0.5*vec2(wC+wE,wC+wN);
+    vec2 h1f=max(0.5*vec2(h1c+h1e,h1c+h1n),vec2(0.05*uH1)), h2f=max(0.5*vec2(h2c+h2e,h2c+h2n),vec2(0.05*uH2));
+    vec2 du=a.gb-b.gb;
+    t2.yz+=sF*du/h2f; t1.yz-=wF*du/h1f;
+  }
   if(uGam>0.0){
     float tgt=uSlope*(y-0.5*float(uN.y))/(0.5*float(uN.y));   /* interface rises toward the pole: light water thick on the equator side */
     float d=uGam*(b.r-tgt); t2.x-=d; t1.x+=d;
+  }
+  /* radiating edges: the outermost row of cells obeys d(phi)/dt = -C d(phi)/dn for the pair of layer values
+     (thickness, u, v), C = V diag(c_e, c_i) V^-1 the square root of the two-layer wave matrix, so the barotropic part
+     leaves at the surface wave speed and the baroclinic part at the internal one (a mode split, done per cell).
+     The normal derivative is one-sided from the interior; corners add the two normal terms. */
+  if(uRad!=ivec4(0)){
+    bool bW=uRad.x==1&&p.x==0, bE=uRad.y==1&&p.x==uN.x-1, bS=uRad.z==1&&p.y==0, bN=uRad.w==1&&p.y==uN.y-1;
+    if(bW||bE||bS||bN){
+      vec3 r1=vec3(0.0), r2=vec3(0.0);
+      if(bW){ vec3 m=vec3(1.0,0.0,1.0); r1+=m*(a.rgb-ST(uA,p+ivec2(1,0)).rgb); r2+=m*(b.rgb-ST(uB,p+ivec2(1,0)).rgb); }
+      if(bE){ r1+=a.rgb-ST(uA,p-ivec2(1,0)).rgb; r2+=b.rgb-ST(uB,p-ivec2(1,0)).rgb; }
+      if(bS){ vec3 m=vec3(1.0,1.0,0.0); r1+=m*(a.rgb-ST(uA,p+ivec2(0,1)).rgb); r2+=m*(b.rgb-ST(uB,p+ivec2(0,1)).rgb); }
+      if(bN){ r1+=a.rgb-ST(uA,p-ivec2(0,1)).rgb; r2+=b.rgb-ST(uB,p-ivec2(0,1)).rgb; }
+      vec2 th=-(uCh*vec2(r1.x,r2.x)), uu=-(uCu*vec2(r1.y,r2.y)), vv=-(uCu*vec2(r1.z,r2.z));
+      t1.x=th.x; t2.x=th.y;
+      if(bE||bS||bN){ t1.y=uu.x; t2.y=uu.y; }
+      if(bW||bE||bN){ t1.z=vv.x; t2.z=vv.y; }
+    }
   }
   o1=vec4(finish(a.rgb,texelFetch(uA0,p,0).rgb,t1,p,uH1),0.0);
   o2=vec4(finish(b.rgb,texelFetch(uB0,p,0).rgb,t2,p,uH2),0.0);
@@ -574,10 +658,14 @@ void main(){
   else if(uMode==1){ a.r=mix(a.r,clamp(a.r+m*uH1,-0.6*uH1,uH1),gc); b.r=mix(b.r,clamp(b.r+m*uH2,-0.6*uH2,uH2),gc); }
   else if(uMode==2){ b.r=mix(b.r,clamp(b.r+m,-0.6*uH2,0.6*uH1),gc); a.r=mix(a.r,clamp(a.r-m,-0.6*uH1,uH1),gc); }
   else { b.r=mix(b.r,clamp(b.r+m,-0.6*uH2,uH2),gc); }
-  if(uMode!=3){ a.g=mix(a.g,uAmt.y,gu); a.b=mix(a.b,uAmt.z,gv); }
-  if(uMode==3){ b.g=mix(b.g,uAmt.y,gu); b.b=mix(b.b,uAmt.z,gv); }
-  if(uMode==1){ b.g=mix(b.g,uAmt.y,gu); b.b=mix(b.b,uAmt.z,gv); }
-  if(uMode==2){ float k=-uH1/uH2; b.g=mix(b.g,k*uAmt.y,gu); b.b=mix(b.b,k*uAmt.z,gv); }
+  /* baroclinic push: the layers move in opposite directions with no net transport, H1 u1 + H2 u2 = 0, so the lower
+     layer's target is -(H1/H2) times the upper one's. When the lower layer is the thinner one that factor exceeds 1
+     (5.7 at H1/H = 0.85), so both targets are scaled down by it: neither layer is pushed faster than the push asked for */
+  vec2 up=uAmt.yz; if(uMode==2) up/=max(1.0,uH1/uH2);
+  if(uMode!=3){ a.g=mix(a.g,up.x,gu); a.b=mix(a.b,up.y,gv); }
+  if(uMode==3){ b.g=mix(b.g,up.x,gu); b.b=mix(b.b,up.y,gv); }
+  if(uMode==1){ b.g=mix(b.g,up.x,gu); b.b=mix(b.b,up.y,gv); }
+  if(uMode==2){ float k=-uH1/uH2; b.g=mix(b.g,k*up.x,gu); b.b=mix(b.b,k*up.y,gv); }
   vec3 s1=a.rgb, s2=b.rgb; walls(p,s1); walls(p,s2);
   o1=vec4(s1,0.0); o2=vec4(s2,0.0);
 }`;
@@ -709,8 +797,17 @@ function single(w,h,ws,wt){
   return {tex,fb,w,h};
 }
 let ST=[], Q=null, SNAP=null, D=[], snapT=0;
-const perX=()=>prm.bc===1||prm.bc===2||prm.bc===4, perY=()=>prm.bc===2;
+const perX=()=>prm.bc===1||prm.bc===2||prm.bc===4||prm.bc===6, perY=()=>prm.bc===2;
 const openF=()=>prm.bc===3?[1,1,1,1]:prm.bc===4?[0,0,1,1]:[0,0,0,0];
+const radF=()=>prm.bc===5?[1,1,1,1]:prm.bc===6?[0,0,1,1]:[0,0,0,0];
+const isOpen=()=>openF().some(Boolean)||radF().some(Boolean);
+/* radiating edges: matrix square roots of the linear two-layer wave operator, for velocities (G D) and thicknesses (D G),
+   G = [[g, g], [g, g+g']], D = diag(H1, H2); their eigenvalues are c_e and c_i. Column-major for uniformMatrix2fv. */
+function radMats(){
+  const {g,gp,H1,H2}=phys(), m=[g*H1,g*H2,g*H1,(g+gp)*H2], s=Math.sqrt(m[0]*m[3]-m[1]*m[2]), d=Math.sqrt(m[0]+m[3]+2*s);
+  const u=[(m[0]+s)/d,m[1]/d,m[2]/d,(m[3]+s)/d];   /* row-major [a00,a01,a10,a11] */
+  const h=[u[0],u[1]*H1/H2,u[2]*H2/H1,u[3]];
+  return {cu:[u[0],u[2],u[1],u[3]],ch:[h[0],h[2],h[1],h[3]]}; }
 const spW=()=>Math.max(24,Math.round(0.08*Math.min(NX,NY)));
 function freeAll(){
   for(const p of [...ST,Q,SNAP].filter(Boolean)){ gl.deleteTexture(p.A); gl.deleteTexture(p.B); gl.deleteFramebuffer(p.fb); }
@@ -729,7 +826,7 @@ const betaEff=()=>perY()?0:prm.beta;
 function common(pr){
   const ph=phys();
   gl.uniform2i(pr.u('uN'),NX,NY); gl.uniform1i(pr.u('uPeriodic'),perX()?1:0); gl.uniform1i(pr.u('uPeriodicY'),perY()?1:0);
-  gl.uniform4i(pr.u('uOpen'),...openF()); gl.uniform1f(pr.u('uSpW'),spW());
+  gl.uniform4i(pr.u('uOpen'),...openF()); gl.uniform1f(pr.u('uSpW'),spW()); gl.uniform4i(pr.u('uRad'),...radF());
   gl.uniform1f(pr.u('uF0'),prm.f0); gl.uniform1f(pr.u('uBeta'),betaEff());
   gl.uniform1f(pr.u('uG'),ph.g); gl.uniform1f(pr.u('uGp'),ph.gp); gl.uniform1f(pr.u('uH1'),layerH[0]); gl.uniform1f(pr.u('uH2'),layerH[1]);
 }
@@ -776,9 +873,25 @@ function stage(src,dst,al){
   tx(pr,'uA',0,src.A); tx(pr,'uB',1,src.B); tx(pr,'uA0',2,ST[0].A); tx(pr,'uB0',3,ST[0].B); tx(pr,'uQA',4,Q.A); tx(pr,'uQB',5,Q.B);
   gl.uniform1f(pr.u('uDt'),ph.dt); gl.uniform1f(pr.u('uAl'),al); gl.uniform1f(pr.u('uUmax'),0.8);
   gl.uniform1f(pr.u('uNu'),prm.nu); gl.uniform1f(pr.u('uDrag'),prm.drag); gl.uniform1f(pr.u('uTau'),prm.tau); gl.uniform1i(pr.u('uWind'),prm.wind);
+  const rm=radMats(); gl.uniformMatrix2fv(pr.u('uCu'),false,rm.cu); gl.uniformMatrix2fv(pr.u('uCh'),false,rm.ch);
   gl.uniform1f(pr.u('uGam'),prm.relax); gl.uniform1f(pr.u('uSlope'),LESSONS[lesson].slope||0.2);
+  const m=mocShape(), on=prm.moc>0?prm.moc*mocRamp():0;
+  gl.uniform1f(pr.u('uMocS'),on/m.sumS); gl.uniform1f(pr.u('uMocW'),on/m.sumW); gl.uniform3f(pr.u('uMocP'),m.x,m.y,m.r); gl.uniform1i(pr.u('uUpw'),prm.upw);
   tri();
 }
+/* deep water formation: the patch (center and radius in cells) and the sums over the cells of the unscaled sinking
+   and upwelling shapes, the same functions as mocS and mocW in the shader, so that each sums to S0 exactly.
+   The forcing switches on over 800 Δx/c of model time. */
+const MOC_AT=[[0.15,0.85],[0.5,0.85],[0.85,0.85]], MOC_RAMP=800;
+let mocKey='', mocM=null;
+function mocUp(j){ return prm.upw===0?1:0.5*(1-Math.tanh((j+0.5-NY/3)/(0.03*NY))); }
+function mocShape(){ const k=[NX,NY,prm.msrc,prm.upw].join(); if(k===mocKey) return mocM;
+  const [fx,fy]=MOC_AT[prm.msrc]||MOC_AT[0], x=fx*NX, y=fy*NY, r=0.08*NY, rowS=new Float64Array(NY), rowW=new Float64Array(NY);
+  let sumS=0, sumW=0;
+  for(let j=0;j<NY;j++){ const w=mocUp(j); rowW[j]=w*NX; sumW+=w*NX;
+    for(let i=0;i<NX;i++){ const dx=i+0.5-x, dy=j+0.5-y, g=Math.exp(-(dx*dx+dy*dy)/(r*r)); rowS[j]+=g; sumS+=g; } }
+  mocKey=k; return mocM={x,y,r,sumS,sumW,rowS,rowW}; }
+const mocRamp=()=>Math.min(1,Math.max(0,t)/MOC_RAMP);
 function step(){ stage(ST[0],ST[1],0); stage(ST[1],ST[2],0.75); stage(ST[2],ST[1],1/3); const x=ST[0]; ST[0]=ST[1]; ST[1]=x; }
 function advPass(src,dst,dt){ const pr=P.adv; use(pr,dst); common(pr); tx(pr,'uS',0,ST[0].A); tx(pr,'uD',1,src.tex); gl.uniform1f(pr.u('uDt'),dt); tri(); }
 function advect(dt){
@@ -793,7 +906,7 @@ function dyeSplat(x,y,r,col){ const pr=P.dyesplat; use(pr,D[1]); common(pr); tx(
   gl.uniform2f(pr.u('uP'),x/NX,y/NY); gl.uniform2f(pr.u('uAsp'),NX/NY,1); gl.uniform1f(pr.u('uR'),r/NY); gl.uniform3f(pr.u('uCol'),...col); tri();
   const s=D[0]; D[0]=D[1]; D[1]=s; }
 function render(){ const pr=P.disp; use(pr,null); common(pr); tx(pr,'uA',0,ST[0].A); tx(pr,'uB',1,ST[0].B); tx(pr,'uD',2,D[0].tex);
-  gl.uniform1i(pr.u('uMode'),prm.disp); gl.uniform1f(pr.u('uScale'),prm.range); gl.uniform1i(pr.u('uCont'),prm.contours?1:0);
+  gl.uniform1i(pr.u('uMode'),prm.disp===7?(ptLow()?6:5):prm.disp); gl.uniform1f(pr.u('uScale'),prm.range); gl.uniform1i(pr.u('uCont'),prm.contours?1:0);
   gl.uniform1f(pr.u('uCI'),0.02*prm.range); tri(); }
 const px=new Float32Array(4);
 function healthy(){
@@ -811,8 +924,9 @@ let ptr=null;
 function cellPos(e){ const r=canvas.getBoundingClientRect(); return [(e.clientX-r.left)/r.width*NX,(1-(e.clientY-r.top)/r.height)*NY]; }
 const hue=()=>{ const h=Math.random(); return [0,0.33,0.67].map(o=>0.5+0.5*Math.cos(6.28318*(h+o))); };
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
-/* only the first pointer forces the fluid; a second finger is ignored */
-canvas.addEventListener('pointerdown',e=>{ if(ptr&&ptr.id!==e.pointerId) return; canvas.setPointerCapture(e.pointerId); ptr={id:e.pointerId,last:cellPos(e),moved:0,neg:e.button===2||e.shiftKey,low:e.altKey,col:hue()}; });
+/* only the first pointer forces the fluid; a second finger is ignored. setPointerCapture throws for a pointer the
+   browser does not know (a synthetic event); the cursor must still work then, so the error is caught */
+canvas.addEventListener('pointerdown',e=>{ if(ptr&&ptr.id!==e.pointerId) return; try{ canvas.setPointerCapture(e.pointerId); }catch(err){} ptr={id:e.pointerId,last:cellPos(e),moved:0,neg:e.button===2||e.shiftKey,low:e.altKey,col:hue()}; });
 canvas.addEventListener('pointermove',e=>{ if(!ptr||e.pointerId!==ptr.id) return; const p=cellPos(e); const dx=p[0]-ptr.last[0], dy=p[1]-ptr.last[1];
   ptr.moved+=Math.hypot(dx,dy);
   if(ptr.moved>2){ let du=dx*0.03*prm.stir, dv=dy*0.03*prm.stir; const m=Math.hypot(du,dv), cap=0.35*Math.min(prm.stir,1.5);
@@ -832,6 +946,8 @@ const sc=()=>{ const dxm=prm.dxkm*1e3, c=prm.cdim; return {dxm,c,T:dxm/c,H:prm.h
 const km=cells=>{ if(!Number.isFinite(cells)) return '∞'; const v=cells*prm.dxkm; return (v<10?v.toFixed(1):v.toFixed(0))+' km'; };
 function dur(s){ s=Math.abs(s); if(s<120) return s.toFixed(0)+' s'; if(s<7200) return (s/60).toFixed(0)+' min'; if(s<2*86400) return (s/3600).toFixed(1)+' h'; if(s<730*86400) return (s/86400).toFixed(1)+' days'; return (s/86400/365).toFixed(1)+' yr'; }
 const rateSq=(s,max)=>max*(s/1000)**2, rateInv=(v,max)=>1000*Math.sqrt(v/max);
+/* a volume transport in model units (c Δx H) in sverdrups (10⁶ m³/s) */
+const sv=v=>{ const {c,dxm,H}=sc(); return v*c*dxm*H/1e6; };
 
 /* ---------- UI ---------- */
 const sl={
@@ -843,6 +959,7 @@ const sl={
   relax:{m:s=>rateSq(s,0.02),i:v=>rateInv(v,0.02),f:v=>{const {T}=sc(); return v===0?'off':`1 / (${dur(T/v)})`;}},
   drag:{m:s=>rateSq(s,0.02),i:v=>rateInv(v,0.02),f:v=>{const {T}=sc(); return v===0?'off':`1 / (${dur(T/v)})`;}},
   nu:{m:s=>s,i:v=>v,f:v=>{const {c,dxm}=sc(); return v===0?'off (WENO only)':`${sci(v*dxm*c)} m²/s`;}},
+  moc:{m:s=>s,i:v=>v,f:v=>v===0?'off':`${sv(v).toFixed(1)} Sv`},
   steps:{m:s=>Math.round(s),i:v=>v,f:v=>{const {T}=sc(); return `${dur(v*phys().dt*T)} per frame`;}},
   range:{m:s=>s,i:v=>v,f:v=>{const {c,T,H}=sc(); return (prm.disp===1||prm.disp===2)?`±${(0.1*v*H).toFixed(0)} m`:(prm.disp===3||prm.disp===4)?`±${sci(0.01*v/T)} s⁻¹`:prm.disp>=5?`0 to ${(0.2*v*c).toFixed(2)} m/s`:'(interface shading)';}},
   amp:{m:s=>s,i:v=>v,f:v=>`${(v*prm.hdim).toFixed(0)} m`},
@@ -853,7 +970,7 @@ function outputs(){ for(const [k,s] of Object.entries(sl)) $('v_'+k).textContent
 for(const [k,s] of Object.entries(sl)){ const el=$('s_'+k); el.addEventListener('input',()=>{ prm[k]=s.m(+el.value); outputs(); }); }
 const gridKey=()=>`${NX}x${NY}`;
 function syncUI(){ for(const [k,s] of Object.entries(sl)) $('s_'+k).value=s.i(prm[k]);
-  $('wind').value=prm.wind; $('bound').value=prm.bc; $('grid').value=gridKey(); $('disp').value=prm.disp; $('cur').value=prm.cur;
+  $('wind').value=prm.wind; $('msrc').value=prm.msrc; $('upw').value=prm.upw; $('bound').value=prm.bc; $('grid').value=gridKey(); $('disp').value=prm.disp; $('cur').value=prm.cur;
   $('contours').checked=prm.contours; $('cdim').value=prm.cdim; $('dxkm').value=prm.dxkm; $('hdim').value=prm.hdim; outputs(); }
 function visibility(){
   const all=$('all').checked, show=new Set(LESSONS[lesson].knobs);
@@ -863,16 +980,18 @@ function visibility(){
 function loadLesson(i){
   lesson=(i+LESSONS.length)%LESSONS.length; const L=LESSONS[lesson];
   Object.assign(prm,L.p); [prm.cdim,prm.dxkm,prm.hdim]=L.sc; [NX,NY]=L.grid;
-  $('preset').value=lesson; $('lnum').textContent=`Experiment ${lesson+1} of ${LESSONS.length}`;
-  $('ltitle').textContent=L.t; uiCard(L);
+  $('preset').value=lesson; $('lnum').textContent=uiLnum(lesson);
+  $('ltitle').textContent=L.t; uiCard(L); PT.lesson(lesson===uiSbx());
   syncUI(); visibility(); alloc(); reset(); uiStart(L);
 }
-$('preset').innerHTML=LESSONS.map((L,i)=>`<option value="${i}">${i+1}. ${L.t}</option>`).join('');
+$('preset').innerHTML=uiOptions(LESSONS);
 $('preset').addEventListener('change',e=>loadLesson(+e.target.value));
-$('prev').addEventListener('click',()=>loadLesson(lesson-1));
-$('next').addEventListener('click',()=>loadLesson(lesson+1));
+$('prev').addEventListener('click',()=>loadLesson(uiStep(lesson,-1)));
+$('next').addEventListener('click',()=>loadLesson(uiStep(lesson,1)));
 $('all').addEventListener('change',visibility);
 $('wind').addEventListener('change',e=>prm.wind=+e.target.value);
+$('msrc').addEventListener('change',e=>{ prm.msrc=+e.target.value; mocDiag(); });
+$('upw').addEventListener('change',e=>{ prm.upw=+e.target.value; mocDiag(); });
 $('cur').addEventListener('change',e=>prm.cur=+e.target.value);
 $('disp').addEventListener('change',e=>{ prm.disp=+e.target.value; outputs(); });
 $('contours').addEventListener('change',e=>prm.contours=e.target.checked);
@@ -904,6 +1023,41 @@ function readouts(){
     ...(openF().some(Boolean)?[['Sponge layer width', km(spW())]]:[]),
   ];
   $('ro').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  mocDiag();
+}
+/* deep water formation: transports across the middle latitude of the basin, measured in the model and from
+   Stommel-Arons theory. Measured (lower layer, from the last state diag() read back): the deep western boundary
+   current is the most southward running sum of h2 v2 from the west wall across the western half; the interior is the
+   rest of the total. Theory (steady and linear): north of the line the lower layer gains S and loses W, so the total
+   northward transport across it is the integral of W - S over the area to the north; in the interior, continuity and
+   geostrophy (div u2 = -beta v2 / f) give the Sverdrup transport h2 v2 = f (W - S) / beta at each point, summed
+   across the line; the boundary current carries the difference. */
+function mocDiag(){
+  const el=$('mocro'), note=$('mocnote'); if(!el) return;
+  const S0=prm.moc, b=betaEff(), j=(NY>>1)-1, yl=j+1, m=mocShape();
+  const f=prm.f0+b*(yl-0.5*NY), Sv=v=>`${Math.abs(sv(v)).toFixed(1)} Sv ${v<0?'south':'north'}`, r=v=>`${(Math.abs(v)/S0).toFixed(2)} S₀`;
+  if(!(S0>0)||prm.bc!==0){ el.innerHTML=`<tr><td>Deep water formation</td><td>${S0>0?'needs a closed basin':'off'}</td></tr>`;
+    note.textContent=S0>0?'The transports are checked against theory in a closed basin only (Boundaries: Closed basin).':''; return; }
+  /* theory, for the full sinking rate (the ramp is long over by the time the basin adjusts) */
+  let nS=0, nW=0; for(let k=yl;k<NY;k++){ nS+=m.rowS[k]; nW+=m.rowW[k]; }
+  const tot=S0*(nW/m.sumW-nS/m.sumS), line=S0*(0.5*(m.rowW[j]+m.rowW[j+1])/m.sumW-0.5*(m.rowS[j]+m.rowS[j+1])/m.sumS);
+  const inT=b>0?f/b*line:NaN, wbT=tot-inT;
+  /* measured */
+  let wb=NaN, it=NaN, tt=NaN, wu=NaN;
+  if(dgB&&dgB.length===NX*NY*4){ const [H1,H2]=layerH; let c2=0, c1=0, mn=0, mx=0;
+    for(let i=0;i<NX;i++){ const q=4*(j*NX+i), qn=q+4*NX;
+      c2+=(H2+0.5*(dgB[q]+dgB[qn]))*dgB[q+2]; c1+=(H1+0.5*(dgA[q]+dgA[qn]))*dgA[q+2];
+      if(i<NX/2){ mn=Math.min(mn,c2); mx=Math.max(mx,c1); } }
+    wb=mn; tt=c2; it=tt-wb; wu=mx; }
+  const ok=Number.isFinite(wb), th=v=>Number.isFinite(v)?`theory ${Sv(v)} (${r(v)})`:'theory: none without β';
+  el.innerHTML=[
+    ['Sinking rate S₀', `${sv(S0).toFixed(1)} Sv`],
+    ['Deep western boundary current, mid-basin', ok?`${Sv(wb)} (${r(wb)}); ${th(wbT)}`:'run the model'],
+    ['Deep interior flow, mid-basin', ok?`${Sv(it)} (${r(it)}); ${th(inT)}`:'run the model'],
+    ['All deep flow across mid-basin', ok?`${Sv(tt)} (${r(tt)}); theory ${Sv(tot)} (${r(tot)})`:'run the model'],
+    ['Upper western boundary current, mid-basin', ok?`${Sv(wu)} (${r(wu)})`:'run the model'],
+  ].map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`).join('');
+  note.textContent='Transports across the middle latitude of the basin, measured in the lower layer and compared with steady Stommel-Arons theory, which holds once long Rossby waves have crossed the basin (about two crossings; see How long).';
 }
 let hudLast='', capN=0;
 /* the time step caps every velocity at 0.8 c to survive violent stirring. That cap is a limiter, not physics, so say
@@ -917,7 +1071,7 @@ function hud(fps){
 }
 /* colorbar for the current display: the capture module draws it on screen and into saved pictures and videos */
 const rotWords=f=>f>0?['anticyclonic','cyclonic']:f<0?['cyclonic','anticyclonic']:['clockwise','counterclockwise'];
-function cbarSpec(){ const {c,T,H}=sc(), v=prm.range, d=prm.disp;
+function cbarSpec(){ const {c,T,H}=sc(), v=prm.range, d=prm.disp; if(d===7) return null;
   if(d===1||d===2){ const a=(0.1*v*H).toFixed(0); return d===1?{map:'div',name:'Interface height',lo:`−${a} m`,mid:'0',hi:`+${a} m`,neg:'interface down',pos:'interface up'}
     :{map:'div',name:'Sea surface height',lo:`−${a} m`,mid:'0',hi:`+${a} m`,neg:'low',pos:'high'}; }
   if(d===3||d===4){ const a=sci(0.01*v/T), w=rotWords(prm.f0); return {map:'div',name:(d===3?'Upper':'Lower')+'-layer vorticity ζ',lo:`−${a} s⁻¹`,mid:'0',hi:`+${a} s⁻¹`,neg:w[0],pos:w[1]}; }
@@ -925,7 +1079,7 @@ function cbarSpec(){ const {c,T,H}=sc(), v=prm.range, d=prm.disp;
   return null; }
 /* scale bar and cursor readout (shared UI): the field's width, and the interface, the surface (or ζ, or speed) under the cursor */
 function scaleSpec(){ return {w:NX*prm.dxkm,unit:'km'}; }
-function probe(fx,fy){ const i=Math.max(1,Math.min(NX-2,Math.floor(fx*NX))), j=Math.max(1,Math.min(NY-2,Math.floor(fy*NY))), {c,T,H}=sc(), d=prm.disp;
+function probe(fx,fy){ const i=Math.max(1,Math.min(NX-2,Math.floor(fx*NX))), j=Math.max(1,Math.min(NY-2,Math.floor(fy*NY))), {c,T,H}=sc(), d=prm.disp===7?(ptLow()?6:5):prm.disp;
   const rd=att=>{ const b=new Float32Array(36); gl.bindFramebuffer(gl.FRAMEBUFFER,ST[0].fb); gl.readBuffer(att); gl.readPixels(i-1,j-1,3,3,gl.RGBA,gl.FLOAT,b); gl.readBuffer(gl.COLOR_ATTACHMENT0); return b; };
   const A=rd(gl.COLOR_ATTACHMENT0), B=rd(gl.COLOR_ATTACHMENT1), q=(dx,dy)=>4*((dy+1)*3+dx+1), sg=v=>(v<0?'−':'+')+Math.abs(v).toFixed(Math.abs(v)<10?1:0);
   const sp=X=>Math.hypot(0.5*(X[q(0,0)+1]+X[q(-1,0)+1]),0.5*(X[q(0,0)+2]+X[q(0,-1)+2]))*c, zt=X=>(X[q(1,0)+2]-X[q(0,0)+2])-(X[q(0,1)+1]-X[q(0,0)+1]);
@@ -933,7 +1087,24 @@ function probe(fx,fy){ const i=Math.max(1,Math.min(NX-2,Math.floor(fx*NX))), j=M
   if(d>=5) return `speed ${d===5?'upper':'lower'} ${sp(d===5?A:B).toFixed(2)} m/s`;
   return `interface ${sg(B[q(0,0)]*H)} m  ·  surface ${sg((A[q(0,0)]+B[q(0,0)])*H)} m`; }
 let msgT=0; function flash(m){ const e=$('msg'); e.textContent=m; e.style.display='block'; clearTimeout(msgT); msgT=setTimeout(()=>e.style.display='none',4000); }
-function reset(){ uiFold(); DG.reset(); initState(LESSONS[lesson]); outputs(); diag(); }
+/* tracer particles (shared module): they ride the upper layer, or the lower one when the cursor acts on it alone or a
+   lower-layer field is shown; colored on the Speed display's scale */
+function ptLow(){ return prm.cur===3||prm.disp===4||prm.disp===6; }
+function ptOptions(){ return {
+  fs:ONE+`uniform sampler2D uPtL;
+#define SV(k) ST(uPtL,k)
+/* velocity at x (in cells, from the lower-left corner), sampled where the C-grid stores it: u on east faces at
+   (i+1, j+1/2), v on north faces at (i+1/2, j+1); the ghost cells give zero normal velocity at walls and wrap when periodic */
+float ptU(vec2 x){ vec2 q=x-vec2(1.0,0.5), i=floor(q), f=q-i; ivec2 k=ivec2(i);
+  return mix(mix(SV(k).g,SV(k+ivec2(1,0)).g,f.x),mix(SV(k+ivec2(0,1)).g,SV(k+ivec2(1,1)).g,f.x),f.y); }
+float ptV(vec2 x){ vec2 q=x-vec2(0.5,1.0), i=floor(q), f=q-i; ivec2 k=ivec2(i);
+  return mix(mix(SV(k).b,SV(k+ivec2(1,0)).b,f.x),mix(SV(k+ivec2(0,1)).b,SV(k+ivec2(1,1)).b,f.x),f.y); }
+vec2 ptVel(vec2 x){ return vec2(ptU(x),ptV(x)); }
+bool ptKill(vec2 x){ return false; }`,
+  bind:pr=>{ common(pr); tx(pr,'uPtL',0,ptLow()?ST[0].B:ST[0].A); },
+  geom:()=>({nx:NX,ny:NY,wrap:[perX(),perY()],open:openF().map((v,i)=>v||radF()[i])}),
+  uref:()=>0.2*prm.range, vmax:()=>0.8, dark:()=>prm.disp===0||prm.disp>=5, flow:()=>prm.disp===7 }; }
+function reset(){ uiFold(); DG.reset(); initState(LESSONS[lesson]); PT.reset(); outputs(); diag(); mocDiag(); }
 
 /* ---------- loop ---------- */
 let lastKey='';
@@ -945,10 +1116,12 @@ let lastRewind=-1e9, tPrev=performance.now(), fps=0, acc=0, cnt=0;
 function frame(now){
   if(lost) return;
   resize(); applyQueue();
-  if(!paused){ const dt=phys().dt; for(let k=0;k<prm.steps;k++) step(); advect(prm.steps*dt); t+=prm.steps*dt; }
-  render(); CAP.after();
+  if(!paused){ const dt=phys().dt; for(let k=0;k<prm.steps;k++) step(); advect(prm.steps*dt); PT.move(prm.steps*dt); t+=prm.steps*dt; }
+  render(); PT.draw(); CAP.after();
   if(++frames%30===0){
-    if(!paused||dgStale) diag();
+    /* the sinking keeps adding energy, so a jump in energy then is forcing, not a blow-up */
+    if(prm.moc>0) dgForced=true;
+    if(!paused||dgStale){ diag(); mocDiag(); }
     if(healthy()&&!dgBad){ if(frames%120===0) snapshot(); }
     else if(performance.now()-lastRewind>3000){ lastRewind=performance.now(); rewind(); flash('Went unstable, rewound a few seconds. Try a gentler push or more drag.'); }
     else { reset(); flash('Still unstable, so the experiment was reset.'); }
@@ -1009,9 +1182,9 @@ const DG={
   /* wavenumber shell, in cycles per length of the longer side */
   shell(mx,my,nx,ny){ const a=mx<nx/2?mx:mx-nx, b=my<ny/2?my:my-ny, L=Math.max(nx,ny); return Math.round(L*Math.hypot(a/nx,b/ny)); },
   hann(i,n){ return 0.5-0.5*Math.cos(2*Math.PI*(i+0.5)/n); },
-  /* text color, read from the page at most a few times a second; chart type size (larger in projector mode) */
+  /* text color, read from the page at most a few times a second; chart type size (follows the page's text size: 11 px at 100%, 16 px at 150%) */
   ink(){ const n=performance.now(); if(!DG._ink||n-DG._inkT>250){ DG._ink=getComputedStyle(document.body).color; DG._bg=getComputedStyle(document.body).backgroundColor; DG._inkT=n; } return DG._ink; },
-  fs(){ return document.documentElement.classList.contains('big')?16:11; },
+  fs(){ return 11+10*((typeof uiTS==='number'?uiTS:1)-1); },
   ctx(id){ const c=document.getElementById(id); if(!c) return null; const r=c.getBoundingClientRect(); if(r.width<10) return null;
     const d=Math.min(devicePixelRatio||1,2);
     if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){ c.width=Math.round(r.width*d); c.height=Math.round(r.height*d); }
@@ -1259,6 +1432,8 @@ const CAP=(()=>{
   function fit(ctx,txt,w){ if(ctx.measureText(txt).width<=w) return txt; let n=txt.length; while(n>1&&ctx.measureText(txt.slice(0,n)+'…').width>w) n--; return txt.slice(0,n)+'…'; }
   /* the caption strip: one row of title and status, plus the colorbar on the right, or on its own row when the picture is narrow */
   const narrow=(W,s)=>W<640*s;
+  /* the caption grows with the page's text size (uiTS: 1 at 100%, 2 at 200%) */
+  const tsc=()=>typeof uiTS==='number'&&uiTS>0?uiTS:1;
   const scl=()=>{ try{ return typeof scaleSpec==='function'?scaleSpec():null; }catch(e){ return null; } };
   const strip=(s,W)=>Math.round(((typeof cbarSpec!=='function'?56:narrow(W,s)?110:66)+(scl()?18:0))*s);
   /* scale bar in the caption strip, for a picture dw pixels wide */
@@ -1329,7 +1504,7 @@ const CAP=(()=>{
     cl.focus();
   }
   function snapNow(){
-    const s=Math.max(1,canvas.width/900), c=document.createElement('canvas');
+    const s=Math.max(1,canvas.width/900)*tsc(), c=document.createElement('canvas');
     c.width=canvas.width; c.height=canvas.height+strip(s,c.width);
     compose(c.getContext('2d'),c.width,c.height,s);
     c.toBlob(b=>{ if(!b) return; const url=URL.createObjectURL(b), name=fname('png');
@@ -1337,7 +1512,7 @@ const CAP=(()=>{
   }
   function start(){
     if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){ flash('This browser cannot record video; try Chrome, Edge, Firefox or Safari 14.1 or later.'); return; }
-    const W=Math.min(canvas.width,1280)&~1; rscale=Math.max(1,W/900);
+    const W=Math.min(canvas.width,1280)&~1; rscale=Math.max(1,W/900)*tsc();
     const ih=Math.round(canvas.height*W/canvas.width); const Ht=(ih+strip(rscale,W)+1)&~1;
     rc=document.createElement('canvas'); rc.width=W; rc.height=Ht; rctx=rc.getContext('2d'); compose(rctx,W,Ht,rscale);
     const types=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
@@ -1375,19 +1550,206 @@ const CAP=(()=>{
 
 
 
+
+/* ---------- tracer particles ---------- */
+/* Thousands of small particles carried by the flow, in the spirit of haxiomic's GPU Fluid Experiments: streaks of
+   light on near black in the Flow display, or optional tracers over any other display. Each particle is one texel of
+   a float texture holding its position in grid cells (x = 0 at the left edge, y = 0 at the bottom), its age in frames
+   and its speed. Every frame the particles move with the model velocity over the model time that frame advanced (the
+   same time the dye is advected by), with the midpoint rule (RK2) in substeps of about a cell or less. They wrap
+   across periodic edges, stay inside walls, and are put back at a random place when they leave through an open edge
+   or land where the page says no particle belongs (a solid body). A few are also respawned at random every frame, so
+   they never clump for good.
+   Trails: each move draws the step every particle just took, as a short line, into a persistent half-float texture
+   that first fades by exp(-dt/tau), with dt the model time of the frame and tau the time a particle at the reference
+   speed takes to cross about ten cells. Pausing freezes the trails, and a faster Speed of time does not stretch them.
+   The trails are composited over the field, then the particles themselves are drawn as round points. Brightness,
+   opacity and size ramp with speed, (s/s_ref)^1.5, so still water is nearly invisible and fast water bright.
+   The page defines function ptOptions() (read once, when the particles are first needed), returning
+     fs        its shader header plus  vec2 ptVel(vec2 x)  (velocity in cells per unit of the page's time t at x, in
+               cells) and  bool ptKill(vec2 x)  (true where no particle belongs); fs must declare out vec4 o
+     bind(pr)  binds the textures (units 0 to 5) and uniforms that fs reads
+     geom()    -> {nx, ny, wrap:[x,y], open:[west,east,south,north]}: grid size, periodic directions, open edges
+     uref()    -> the speed s_ref, in cells per unit time, that gets the brightest color
+     vmax()    -> an upper bound on the speed, which sets the number of substeps
+     dark()    -> true when the field shown is dark (the particles then glow; on a light field they are drawn dark)
+     flow()    -> true in the Flow display: the field is dimmed to a faint underlay and the particles always show
+   then PT.move(dt) after the model steps (dt = model time advanced), PT.draw() right after render() (before CAP.after(),
+   so saved images and videos include the particles), PT.reset() when the experiment restarts, and PT.lesson(sandbox)
+   when an experiment loads. The Particles checkbox (#particles) is on by default in the sandbox only; the student's
+   own choice is remembered on this computer, separately for the sandbox and for the guided experiments. */
+const PT=(()=>{
+  let o=null, on=false, PW=0, PH=0, A=null, B=null, TR=null, upd=null, drw=null, fade=null, dim=null, comp=null, vao=null;
+  let need=true, seed=1, sbx=false, look='', slowSince=0, lastT=0, ema=0, reduced=false, auto=true, forced=null;
+  const cb=document.getElementById('particles');
+  const key='rsw-pt-'+((location.pathname.split('/').pop()||'index.html').replace(/\.html?$/,'')||'index');
+  const load=()=>{ try{ return JSON.parse(localStorage.getItem(key)||'{}')||{}; }catch(e){ return {}; } };
+  const save=v=>{ try{ const s=load(); s[sbx?'sbx':'exp']=v; localStorage.setItem(key,JSON.stringify(s)); }catch(e){} };
+  const UPD=`
+uniform sampler2D uPtS; uniform vec2 uPtN; uniform ivec2 uPtWrap; uniform ivec4 uPtOpen;
+uniform float uPtDt, uPtRate; uniform int uPtSub, uPtAll; uniform uint uPtSeed;
+uint ptH(uint x){ x^=x>>16; x*=0x7feb352du; x^=x>>15; x*=0x846ca68bu; x^=x>>16; return x; }
+float ptR(uint a){ return float(ptH(a)>>8)/16777216.0; }
+vec2 ptWrap(vec2 x){ if(uPtWrap.x==1) x.x-=uPtN.x*floor(x.x/uPtN.x); if(uPtWrap.y==1) x.y-=uPtN.y*floor(x.y/uPtN.y); return x; }
+void main(){
+  ivec2 p=ivec2(gl_FragCoord.xy); vec4 P=texelFetch(uPtS,p,0);
+  uint h=ptH((uint(p.y)<<12)+uint(p.x)+ptH(uPtSeed));
+  vec2 x=P.xy; float age=P.z+1.0;
+  bool re=uPtAll==1||ptR(h)<uPtRate;
+  if(!re){
+    float dt=uPtDt/float(uPtSub);
+    for(int k=0;k<8;k++){ if(k>=uPtSub) break;
+      vec2 v1=ptVel(x); vec2 v2=ptVel(ptWrap(x+0.5*dt*v1)); x=ptWrap(x+dt*v2); }
+    /* leaving through an open edge: respawn; reaching a wall: stay just inside it */
+    if(uPtWrap.x==0){ if(x.x<0.0){ if(uPtOpen.x==1) re=true; x.x=0.02; } else if(x.x>uPtN.x){ if(uPtOpen.y==1) re=true; x.x=uPtN.x-0.02; } }
+    if(uPtWrap.y==0){ if(x.y<0.0){ if(uPtOpen.z==1) re=true; x.y=0.02; } else if(x.y>uPtN.y){ if(uPtOpen.w==1) re=true; x.y=uPtN.y-0.02; } }
+    re=re||ptKill(x);
+  }
+  if(re){ for(int k=0;k<4;k++){ x=vec2(ptR(h+uint(2*k+1)),ptR(h+uint(2*k+2)))*uPtN; if(!ptKill(x)) break; } age=0.0; }
+  o=vec4(x,min(age,1e4),length(ptVel(x)));
+}`;
+  /* one vertex shader for the points (mode 0, from A) and the trail segments (mode 1: vertex 2i at the old position in
+     B, vertex 2i+1 at the new one in A; a respawned or wrapped particle draws nothing) */
+  const VS=`#version 300 es
+precision highp float; precision highp int; precision highp sampler2D;
+uniform sampler2D uPtS, uPtO; uniform int uPtW, uPtMode, uPtLook; uniform vec2 uPtN, uPtPx; uniform float uPtSize, uPtUref, uPtGain;
+out vec4 vC;
+/* Flow display: deep blue, then cyan, then white for the fastest water */
+vec3 palF(float s){ return s<0.5?mix(vec3(0.10,0.22,0.95),vec3(0.20,0.85,1.0),2.0*s):mix(vec3(0.20,0.85,1.0),vec3(1.0,1.0,1.0),2.0*s-1.0); }
+/* over a dark field: soft blue-white, then coral, then pale gold */
+vec3 palD(float s){ return s<0.5?mix(vec3(0.78,0.84,1.0),vec3(1.0,0.55,0.42),2.0*s):mix(vec3(1.0,0.55,0.42),vec3(1.0,0.92,0.55),2.0*s-1.0); }
+/* over a light field: slate, then deep violet, then near black */
+vec3 palL(float s){ return s<0.5?mix(vec3(0.36,0.42,0.52),vec3(0.28,0.08,0.38),2.0*s):mix(vec3(0.28,0.08,0.38),vec3(0.06,0.02,0.08),2.0*s-1.0); }
+void main(){
+  int i=uPtMode==1?gl_VertexID/2:gl_VertexID; ivec2 q=ivec2(i%uPtW,i/uPtW);
+  vec4 P=texelFetch(uPtS,q,0), Q=uPtMode==1?texelFetch(uPtO,q,0):P;
+  vec2 x=(uPtMode==1&&gl_VertexID%2==0)?Q.xy:P.xy;
+  gl_Position=vec4(x/uPtN*2.0-1.0,0.0,1.0);
+  float s=clamp(P.w/uPtUref,0.0,1.0), r=pow(s,1.5), f=clamp(P.z/12.0,0.0,1.0);
+  gl_PointSize=uPtSize*(uPtLook==2?0.55+0.75*s:0.8+0.4*s);
+  vec3 c=uPtLook==2?palF(s):uPtLook==1?palD(s):palL(s);
+  float a=uPtLook==2?f*clamp(0.03+r,0.0,1.0):f*(0.06+0.5*r);
+  if(uPtMode==1){ vec2 d=(P.xy-Q.xy); float L=length(d*uPtPx);
+    if(P.z<0.5||abs(d.x)>0.5*uPtN.x||abs(d.y)>0.5*uPtN.y) gl_Position=vec4(2.0,2.0,0.0,1.0);
+    a*=clamp(2.0*L,0.0,1.0)*uPtGain; }
+  vC=vec4(c,a);
+}`;
+  const FS=`#version 300 es
+precision highp float; precision highp int; in vec4 vC; out vec4 o; uniform float uPtSize; uniform int uPtMode;
+void main(){ float a=vC.a; if(uPtMode==0){ float r=2.0*length(gl_PointCoord-0.5); a*=clamp((1.0-r)*0.5*uPtSize+0.5,0.0,1.0); } o=vec4(vC.rgb*a,a); }`;
+  const FADE=`#version 300 es
+precision highp float; out vec4 o; void main(){ o=vec4(0.0); }`;
+  const DIM=`#version 300 es
+precision highp float; out vec4 o; uniform float uA; void main(){ o=vec4(0.008,0.012,0.02,1.0)*uA; }`;
+  const COMP=`#version 300 es
+precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uT;
+void main(){ vec4 c=texture(uT,vUv); c.a=min(c.a,1.0); c.rgb=min(c.rgb,vec3(1.0)); o=c; }`;
+  function compile(vs,fs){ const mk=(t,s)=>{ const x=gl.createShader(t); gl.shaderSource(x,s); gl.compileShader(x);
+      if(!gl.getShaderParameter(x,gl.COMPILE_STATUS)) throw new Error('Particle shader: '+gl.getShaderInfoLog(x)); return x; };
+    const p=gl.createProgram(); gl.attachShader(p,mk(gl.VERTEX_SHADER,vs)); gl.attachShader(p,mk(gl.FRAGMENT_SHADER,fs)); gl.linkProgram(p);
+    if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error('Particle link: '+gl.getProgramInfoLog(p));
+    const L={}; return {p,u:n=>(n in L)?L[n]:(L[n]=gl.getUniformLocation(p,n))}; }
+  function tex(w,h,fmt,type,filt){ const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t);
+    for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,filt],[gl.TEXTURE_MAG_FILTER,filt],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D,k,v);
+    gl.texImage2D(gl.TEXTURE_2D,0,fmt,w,h,0,gl.RGBA,type,null);
+    const fb=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,fb); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0); return {t,fb,w,h}; }
+  const drop=x=>{ if(x){ gl.deleteTexture(x.t); gl.deleteFramebuffer(x.fb); } };
+  /* 256 x 256 = 65,536 particles over a field, 256 x 128 = 32,768 brighter ones in the Flow display; 128 x 128 =
+     16,384 on phones, on small views, or once the frame rate stays low */
+  function size(){ const r=canvas.getBoundingClientRect(), small=reduced||matchMedia('(pointer:coarse)').matches||r.width*r.height<3.2e5;
+    const f=o.flow(); return forced||(small?[128,128]:[256,f?128:256]); }
+  function alloc(w,h){ drop(A); drop(B); PW=w; PH=h; A=tex(w,h,gl.RGBA32F,gl.FLOAT,gl.NEAREST); B=tex(w,h,gl.RGBA32F,gl.FLOAT,gl.NEAREST); need=true; }
+  function clearTrail(){ if(!TR||TR.w!==canvas.width||TR.h!==canvas.height){ drop(TR); TR=tex(canvas.width,canvas.height,gl.RGBA16F,gl.HALF_FLOAT,gl.LINEAR); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER,TR.fb); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); }
+  let asked=false;
+  function setup(){ if(!asked){ asked=true; o=typeof ptOptions==='function'?ptOptions():null; } if(upd||!o) return !!upd;
+    try{ upd=prog(o.fs+UPD); drw=compile(VS,FS); fade=prog(FADE); dim=prog(DIM); comp=prog(COMP); vao=gl.createVertexArray(); }
+    catch(e){ console.warn(e); o=null; upd=null; if(cb) cb.disabled=true; return false; }
+    return true; }
+  function pass(dt,all){ const g=o.geom(), pr=upd, sub=Math.max(1,Math.min(8,Math.ceil(Math.abs(dt)*o.vmax()/1.2)));
+    gl.useProgram(pr.p); gl.bindFramebuffer(gl.FRAMEBUFFER,B.fb); gl.viewport(0,0,PW,PH); o.bind(pr);
+    gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D,A.t); gl.uniform1i(pr.u('uPtS'),7);
+    gl.uniform2f(pr.u('uPtN'),g.nx,g.ny); gl.uniform2i(pr.u('uPtWrap'),g.wrap[0]?1:0,g.wrap[1]?1:0); gl.uniform4i(pr.u('uPtOpen'),...g.open.map(v=>v?1:0));
+    gl.uniform1f(pr.u('uPtDt'),dt); gl.uniform1i(pr.u('uPtSub'),sub); gl.uniform1i(pr.u('uPtAll'),all?1:0);
+    gl.uniform1f(pr.u('uPtRate'),all?1:1/300); gl.uniform1ui(pr.u('uPtSeed'),seed=(seed*1103515245+12345)>>>0);
+    gl.drawArrays(gl.TRIANGLES,0,3); const x=A; A=B; B=x; }
+  const lookNow=()=>o.flow()?2:o.dark()?1:0;
+  /* draw the particles (mode 0) or their last step (mode 1) into the bound framebuffer */
+  function sprites(mode,w,h){ const g=o.geom(), pr=drw, va=gl.getParameter(gl.VERTEX_ARRAY_BINDING), lk=lookNow(), d=canvas.width/Math.max(1,canvas.getBoundingClientRect().width||canvas.width);
+    gl.useProgram(pr.p); gl.viewport(0,0,w,h); gl.bindVertexArray(vao);
+    gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D,A.t); gl.uniform1i(pr.u('uPtS'),7);
+    gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D,B.t); gl.uniform1i(pr.u('uPtO'),6);
+    gl.uniform1i(pr.u('uPtW'),PW); gl.uniform1i(pr.u('uPtMode'),mode); gl.uniform1i(pr.u('uPtLook'),lk); gl.uniform2f(pr.u('uPtN'),g.nx,g.ny);
+    gl.uniform2f(pr.u('uPtPx'),w/g.nx,h/g.ny); gl.uniform1f(pr.u('uPtSize'),(lk===2?2.4:2)*Math.max(1,Math.min(d,3)));
+    gl.uniform1f(pr.u('uPtUref'),Math.max(1e-9,o.uref())); gl.uniform1f(pr.u('uPtGain'),lk===2?1:0.7);
+    gl.enable(gl.BLEND); if(lk>0) gl.blendFunc(gl.ONE,gl.ONE); else gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    if(mode===1) gl.drawArrays(gl.LINES,0,2*PW*PH); else gl.drawArrays(gl.POINTS,0,PW*PH);
+    gl.disable(gl.BLEND); gl.bindVertexArray(va); }
+  function prep(){ if(!setup()||!(on||o.flow())) return false;
+    const [w,h]=size(), lk=lookNow()+':'+canvas.width+'x'+canvas.height; if(w!==PW||h!==PH) alloc(w,h);
+    if(lk!==look){ look=lk; clearTrail(); }
+    if(need){ need=false; pass(0,true); clearTrail(); } return true; }
+  function set(v,user){ on=!!v; if(cb) cb.checked=on; if(user) save(on); if(on) need=true; }
+  if(cb) cb.addEventListener('change',()=>set(cb.checked,true));
+  return {
+    /* an experiment loaded: the sandbox starts with particles on, the guided experiments with them off, unless the student chose otherwise */
+    lesson(isSandbox){ sbx=!!isSandbox; const s=load(), v=s[sbx?'sbx':'exp']; set(typeof v==='boolean'?v:sbx,false); },
+    reset(){ need=true; },
+    move(dt){ if(!(dt>0)||!prep()) return; pass(dt,false);
+      /* fade the trails over the model time of this frame, then add the step each particle just took */
+      const tau=10/Math.max(1e-9,o.uref()), k=Math.min(0.99,Math.max(0.3,Math.exp(-dt/tau)));
+      gl.bindFramebuffer(gl.FRAMEBUFFER,TR.fb); gl.viewport(0,0,TR.w,TR.h); gl.useProgram(fade.p);
+      gl.enable(gl.BLEND); gl.blendColor(0,0,0,k); gl.blendFunc(gl.ZERO,gl.CONSTANT_ALPHA); gl.drawArrays(gl.TRIANGLES,0,3); gl.disable(gl.BLEND);
+      sprites(1,TR.w,TR.h); },
+    draw(){ if(!prep()) return;
+      /* keep an eye on the frame rate: if it stays under 24 fps for 3 s, use a quarter of the particles */
+      const now=performance.now(), d=now-lastT; lastT=now; if(d>0&&d<1000) ema=ema?0.95*ema+0.05*d:d;
+      if(auto&&PW>128&&ema>1000/24){ if(!slowSince) slowSince=now; else if(now-slowSince>3000){ reduced=true; slowSince=0; } } else slowSince=0;
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,canvas.width,canvas.height); gl.enable(gl.BLEND);
+      /* Flow display: the field stays only as a faint underlay, about a fifth of its brightness */
+      if(o.flow()){ gl.useProgram(dim.p); gl.uniform1f(dim.u('uA'),0.8); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLES,0,3); }
+      gl.useProgram(comp.p); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D,TR.t); gl.uniform1i(comp.u('uT'),7);
+      gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLES,0,3); gl.disable(gl.BLEND);
+      sprites(0,canvas.width,canvas.height); },
+    get on(){ return on; }, get count(){ return PW*PH; },
+    /* for tests: auto=false keeps the full count however slow the frames are; full() undoes a reduction */
+    set auto(v){ auto=!!v; }, full(){ reduced=false; slowSince=0; ema=0; }, force(w,h){ forced=w?[w,h]:null; },
+    /* for tests: the particle positions, ages and speeds as RGBA floats */
+    read(){ if(!A) return null; const b=new Float32Array(4*PW*PH); gl.bindFramebuffer(gl.FRAMEBUFFER,A.fb); gl.readPixels(0,0,PW,PH,gl.RGBA,gl.FLOAT,b); return b; },
+  };
+})();
+/* ---------- end tracer particles ---------- */
 /* ---------- shared page UI: keyboard, accessibility, deep links, no-WebGL fallback ---------- */
 /* lesson number from the address, as #lesson=3 (or #3, #LESSON=3, #lesson=3&x=1): the 1-based number,
    NaN when the address looks like a lesson link but names no whole number, or null when it is not a lesson link */
 function uiHashNum(){ const h=location.hash||'', m=/^#(?:lesson=)?(\d+)(?:[&;].*)?$/i.exec(h);
   return m?+m[1]:/^#(?:lesson=|\d|-\d)/i.test(h)?NaN:null; }
-/* 0-based lesson from the address, or -1 when absent or out of range */
-function uiHashLesson(n){ const k=uiHashNum(); return k>=1&&k<=n?k-1:-1; }
+/* the sandbox: the experiment whose title starts with "Sandbox" (the last one in LESSONS). It is listed first, as
+   experiment 0, Prev and Next treat it as the first, and a page opened with no lesson number opens on it; every other
+   experiment keeps its number 1..N, so #lesson=N links never change. The sandbox's old number (N+1, its place in
+   LESSONS) still opens it. A page without a sandbox numbers its experiments 1..N and opens on experiment 1. */
+function uiSbx(){ return typeof LESSONS==='object'?LESSONS.findIndex(L=>/^Sandbox/.test(L.t)):-1; }
+function uiHome(){ return Math.max(0,uiSbx()); }
+/* the number an experiment shows (0 for the sandbox), the order of the list, and a step through that order */
+function uiNo(i){ return i===uiSbx()?0:i+1; }
+function uiOrder(n){ const s=uiSbx(), o=[]; if(s>=0) o.push(s); for(let i=0;i<n;i++) if(i!==s) o.push(i); return o; }
+function uiStep(i,d){ const o=uiOrder(LESSONS.length), k=Math.max(0,o.indexOf(i)); return o[(k+d+o.length)%o.length]; }
+/* the experiment list, sandbox first, and the line above the card's title (function declarations, so the page
+   can call them before this script is reached) */
+function uiOptions(lessons){ return uiOrder(lessons.length).map(i=>`<option value="${i}">${uiNo(i)}. ${lessons[i].t}</option>`).join(''); }
+function uiLnum(i){ const s=uiSbx(), n=LESSONS.length-(s>=0?1:0); return i===s?`Experiment 0: free play (then ${n} guided experiments)`:`Experiment ${uiNo(i)} of ${n}`; }
+/* 0-based lesson from the address (#lesson=0 is the sandbox), or -1 when absent or out of range */
+function uiHashLesson(n){ const k=uiHashNum(); return k===0?uiSbx():k>=1&&k<=n?k-1:-1; }
 /* a lesson link that names no experiment on this page: say so instead of quietly showing experiment 1 */
 function uiHashBad(n){ return uiHashNum()!==null&&uiHashLesson(n)<0; }
 function uiHashWarn(n,what){ if(!uiHashBad(n)) return; let h=location.hash; try{ h=decodeURIComponent(h); }catch(e){}
   flash(`The link ${h.slice(0,40)} names no experiment on this page (it has ${n}); ${what}.`); }
-/* write the experiment number into the address, unless the address holds something else and this is experiment 1 */
-function uiHashSync(i){ const h='#lesson='+(i+1); if(uiHashNum()===i+1||(i===0&&uiHashNum()===null)) return; history.replaceState(null,'',h); }
+/* write the experiment number into the address, unless the address already names it (the sandbox's old number
+   included) or holds no lesson number and this is the experiment a bare address opens */
+function uiHashSync(i){ const k=uiHashNum(); if((k!==null&&uiHashLesson(LESSONS.length)===i)||(k===null&&i===uiHome())) return;
+  history.replaceState(null,'','#lesson='+uiNo(i)); }
+/* what a page opened with a bad lesson number shows instead */
+function uiHomeName(){ return uiSbx()>=0?'showing the sandbox':'showing experiment 1'; }
 /* extra settings in the address after the lesson number, e.g. ns2d.html#lesson=5&re=1600 (keys are lower case) */
 function uiHashParams(){ const h=(location.hash||'').replace(/^#/,''), o={}; if(!/=/.test(h)) return o;
   for(const kv of h.split(/[&;]/)){ const i=kv.indexOf('='); if(i>0) try{ o[decodeURIComponent(kv.slice(0,i)).toLowerCase()]=decodeURIComponent(kv.slice(i+1)); }catch(e){} }
@@ -1396,6 +1758,12 @@ function uiHashParams(){ const h=(location.hash||'').replace(/^#/,''), o={}; if(
    so wide that it would be a thin strip beside the rack; then stacked (.stack), with the field pinned on top.
    The choice uses the window's shape, not its width alone, so a zoomed-in projector keeps the side-by-side layout. ---- */
 let uiLayKey='', uiVH=0;
+/* text size steps (percent) and the current scale (1 = 100%); charts and saved pictures read uiTS */
+const UI_TEXT=[100,125,150,200]; var uiTS=1;   /* var, not let: the chart and capture code above may read it before this line runs */
+const uiTextStep=n=>UI_TEXT.reduce((a,b)=>Math.abs(b-n)<Math.abs(a-n)?b:a);
+/* the text size asked for in the address: &text=125 (nearest step), or the older &big=1 (150) and &big=0 (100); 0 when absent */
+function uiTextHash(hp){ if('text' in hp){ const n=parseFloat(hp.text); if(Number.isFinite(n)) return uiTextStep(n); }
+  if('big' in hp) return hp.big!=='0'?150:100; return 0; }
 function uiLayout(a){ const R=document.documentElement, W=innerWidth, H=innerHeight, ar=a>0?a:1, v=document.getElementById('view');
   const key=W+'x'+H+'|'+ar; if(key!==uiLayKey){ uiLayKey=key; let st=false;
     if(W<=900){ if(W<=H*4/3) st=true;
@@ -1416,11 +1784,11 @@ function uiLessonsOnly(lessons,start){
   const $=id=>document.getElementById(id), keep=new Set(['prev','next','preset']);
   document.querySelectorAll('.rack button, .rack input, .rack select').forEach(x=>{ if(!keep.has(x.id)) x.disabled=true; });
   for(const id of keep){ const o=$(id); if(o) o.replaceWith(o.cloneNode(true)); }
-  const sel=$('preset'); sel.innerHTML=lessons.map((L,i)=>`<option value="${i}">${i+1}. ${L.t}</option>`).join('');
+  const sel=$('preset'); sel.innerHTML=uiOptions(lessons);
   let cur=0;
   const show=i=>{ cur=(i+lessons.length)%lessons.length; const L=lessons[cur]; sel.value=cur;
-    $('lnum').textContent=`Experiment ${cur+1} of ${lessons.length}`; $('ltitle').textContent=L.t; uiCard(L); uiSecs(true); uiHashSync(cur); };
-  sel.addEventListener('change',()=>show(+sel.value)); $('prev').addEventListener('click',()=>show(cur-1)); $('next').addEventListener('click',()=>show(cur+1));
+    $('lnum').textContent=uiLnum(cur); $('ltitle').textContent=L.t; uiCard(L); uiSecs(true); uiHashSync(cur); };
+  sel.addEventListener('change',()=>show(+sel.value)); $('prev').addEventListener('click',()=>show(uiStep(cur,-1))); $('next').addEventListener('click',()=>show(uiStep(cur,1)));
   addEventListener('hashchange',()=>{ const i=uiHashLesson(lessons.length); if(i>=0&&i!==cur) show(i); else if(i<0) uiHashWarn(lessons.length,'it stays on this one'); });
   show(start);
 }
@@ -1436,8 +1804,8 @@ function uiNoGL(why,lessons){
   e.append(b,p1,p2,p3); e.style.display='block';
   for(const s of ['.hud','.tip']){ const x=document.querySelector(s); if(x) x.hidden=true; }
   uiLayout(1); addEventListener('resize',()=>uiLayout(1));
-  uiLessonsOnly(lessons,Math.max(0,uiHashLesson(lessons.length)));
-  uiHashWarn(lessons.length,'showing experiment 1');
+  const h0=uiHashLesson(lessons.length); uiLessonsOnly(lessons,h0>=0?h0:uiHome());
+  uiHashWarn(lessons.length,uiHomeName());
   /* the throw below stops the rest of the page script; it is expected, so keep it out of the console */
   addEventListener('error',ev=>{ if(/Simulation stopped/.test(ev.message||'')) ev.preventDefault(); });
   throw new Error('Simulation stopped: '+why);
@@ -1537,14 +1905,26 @@ const UI=(()=>{
   canvas.addEventListener('pointermove',e=>{ if(e.pointerType!=='mouse'){ uiPtr=null; return; } const r=canvas.getBoundingClientRect();
     uiPtr={fx:Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),fy:Math.min(1,Math.max(0,1-(e.clientY-r.top)/r.height))}; });
   canvas.addEventListener('pointerleave',()=>{ uiPtr=null; const pe=$('uiprobe'); if(pe) pe.textContent=''; });
-  /* projector: larger type everywhere (P, the Projector button, or &big=1 in the address); remembered on this computer */
+  /* text size: four steps for a projector or the back row (P steps up, Shift+P steps down, the Text button, or
+     &text=150 in the address; the older &big=1 means 150 and &big=0 means 100); remembered on this computer */
   const cap0=document.querySelector('.btns.cap');
-  const pj=document.createElement('button'); pj.type='button'; pj.id='b_big'; pj.textContent='Projector'; pj.title='Larger type for a projector or the back row (P)'; pj.setAttribute('aria-keyshortcuts','P');
-  const setBig=v=>{ R.classList.toggle('big',v); pj.setAttribute('aria-pressed',String(v)); uiLayKey=''; try{ localStorage.setItem('rsw-big',v?'1':'0'); }catch(e){} };
-  let big0=false; try{ big0=localStorage.getItem('rsw-big')==='1'; }catch(e){}
-  const hp=uiHashParams(); if('big' in hp) big0=hp.big!=='0';
-  setBig(big0); pj.addEventListener('click',()=>setBig(!R.classList.contains('big')));
-  if(cap0) cap0.append(pj);
+  const tb=document.createElement('button'); tb.type='button'; tb.id='b_text'; tb.setAttribute('aria-keyshortcuts','P Shift+P');
+  tb.title='Text size for a projector or the back row: click (or P) for larger, Shift+click (or Shift+P) for smaller';
+  const setText=(v,keep)=>{ v=uiTextStep(v); const i=UI_TEXT.indexOf(v), nx=UI_TEXT[(i+1)%UI_TEXT.length];
+    uiTS=v/100; R.style.setProperty('--ui-scale',String(uiTS)); R.classList.toggle('tx-up',v>100); R.classList.toggle('tx-big',v>=150);
+    R.dataset.text=String(v); tb.innerHTML=`<b aria-hidden="true">A</b> Text ${v}%`;
+    tb.setAttribute('aria-label',`Text size ${v}%. Press for ${nx}%.`);
+    uiLayKey=''; uiVH=0; uiSbK=''; if(typeof DG==='object'&&DG.redraw) for(const f of Object.values(DG.redraw)){ try{ f(); }catch(e){} }
+    if(!keep) try{ localStorage.setItem('rsw-text',String(v)); }catch(e){} };
+  const stepText=d=>{ const i=UI_TEXT.indexOf(Math.round(uiTS*100)), n=UI_TEXT.length; setText(UI_TEXT[((i<0?0:i)+d+n)%n]); };
+  let t0=100;
+  try{ const st=localStorage.getItem('rsw-text'), ob=localStorage.getItem('rsw-big');
+    if(st!==null&&Number.isFinite(+st)) t0=uiTextStep(+st);
+    else if(ob==='1'){ t0=150; localStorage.setItem('rsw-text','150'); }
+    if(ob!==null) localStorage.removeItem('rsw-big'); }catch(e){}
+  const hp=uiHashParams(), th=uiTextHash(hp); if(th) t0=th;
+  setText(t0); tb.addEventListener('click',e=>stepText(e.shiftKey?-1:1));
+  if(cap0) cap0.append(tb);
   /* Lesson defaults: every knob back to this experiment's own settings, without a reload */
   const n0=$('lnum');
   if(n0){ const top=document.createElement('div'); top.className='ctop'; n0.replaceWith(top); top.append(n0); const d=document.createElement('button'); d.type='button'; d.id='b_defaults'; d.textContent='Lesson defaults'; d.title='Put every setting back to this experiment\'s own and start it over';
@@ -1571,20 +1951,20 @@ const UI=(()=>{
   if(pb){ pb.title='Pause or run (Space)'; pb.setAttribute('aria-keyshortcuts','Space'); }
   if(rb){ rb.title='Start this experiment over (R)'; rb.setAttribute('aria-keyshortcuts','R'); }
   const cap=document.querySelector('.btns.cap');
-  if(cap){ const k=document.createElement('p'); k.className='keys'; k.innerHTML='Keyboard: <kbd>Space</kbd> pauses or runs, <kbd>R</kbd> resets, <kbd>P</kbd> switches projector type.'; cap.after(k); }
+  if(cap){ const k=document.createElement('p'); k.className='keys'; k.innerHTML='Keyboard: <kbd>Space</kbd> pauses or runs, <kbd>R</kbd> resets, <kbd>P</kbd> and <kbd>Shift</kbd>+<kbd>P</kbd> change the text size.'; cap.after(k); }
   addEventListener('keydown',e=>{ if(e.key==='Tab') ptr=null; if(lost||e.repeat||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open],[aria-modal=true]')) return;
     const a=document.activeElement, tg=a&&a.tagName;
     const free=!a||a===document.body||a===canvas||(tg==='INPUT'&&a.type==='range')||(tg==='BUTTON'&&a===ptr&&!a.closest('dialog'));
     if(!free) return;
     if(e.code==='Space'){ e.preventDefault(); setPause(!paused); } else if(e.key==='r'||e.key==='R') reset();
-    else if(e.key==='p'||e.key==='P') pj.click(); });
+    else if(e.key==='p'||e.key==='P') stepText(e.shiftKey?-1:1); });
   /* deep links: the address carries the experiment number, so slides and course pages can link to one */
   new MutationObserver(()=>{ if(!lost) uiHashSync(lesson); }).observe($('ltitle'),{childList:true,characterData:true,subtree:true});
-  addEventListener('hashchange',()=>{ if(lost) return; const i=uiHashLesson(LESSONS.length); if(i>=0&&i!==lesson) loadLesson(i); else if(i<0) uiHashWarn(LESSONS.length,'it stays on this one');
+  addEventListener('hashchange',()=>{ const th=uiTextHash(uiHashParams()); if(th&&th!==Math.round(uiTS*100)) setText(th); if(lost) return; const i=uiHashLesson(LESSONS.length); if(i>=0&&i!==lesson) loadLesson(i); else if(i<0) uiHashWarn(LESSONS.length,'it stays on this one');
     if(i>=0) uiApplyParams(); });
   /* settings carried in the address (#lesson=5&re=1600): the page lists the ones it accepts in hashParams */
   function uiApplyParams(){ const hp=uiHashParams(), H=typeof hashParams==='object'?hashParams:{}, bad=[];
-    for(const [k,v] of Object.entries(hp)){ if(k==='big'||k==='embed') continue; if(!H[k]){ bad.push(k); continue; }
+    for(const [k,v] of Object.entries(hp)){ if(k==='big'||k==='text'||k==='embed') continue; if(!H[k]){ bad.push(k); continue; }
       try{ if(H[k](v)===false) bad.push(k+'='+v); }catch(e){ bad.push(k+'='+v); } }
     if(bad.length) flash(`This page does not understand ${bad.join(', ')} in its address; it was ignored.`); }
   /* the GPU dropped the context: the page shows its message; stop any recording and keep only the lessons working */
@@ -1611,7 +1991,7 @@ const UI=(()=>{
     if(el.textContent!==s) el.textContent=s; },1000);
   /* after the first experiment loads, apply any settings carried in the address */
   setTimeout(()=>{ if(!lost&&uiHashLesson(LESSONS.length)>=0) uiApplyParams(); },0);
-  return { first(){ uiHashWarn(LESSONS.length,'showing experiment 1'); return Math.max(0,uiHashLesson(LESSONS.length)); } };
+  return { first(){ uiHashWarn(LESSONS.length,uiHomeName()); const i=uiHashLesson(LESSONS.length); return i>=0?i:uiHome(); } };
 })();
 /* ---------- end shared page UI ---------- */
 loadLesson(UI.first());
